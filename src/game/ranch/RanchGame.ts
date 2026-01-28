@@ -839,8 +839,9 @@ export class RanchGame implements Game {
       this.introOverlay.style.backgroundColor = 'rgba(0, 0, 0, 0.95)';
       this.introOverlay.style.display = 'flex';
       this.introOverlay.style.flexDirection = 'column';
-      this.introOverlay.style.justifyContent = 'center';
+      this.introOverlay.style.justifyContent = 'flex-start';
       this.introOverlay.style.alignItems = 'center';
+      this.introOverlay.style.overflowY = 'auto';
       this.introOverlay.style.zIndex = '3000';
       this.introOverlay.style.color = '#fff';
       this.introOverlay.style.fontFamily = 'Arial, sans-serif';
@@ -850,6 +851,8 @@ export class RanchGame implements Game {
     contentContainer.style.maxWidth = '700px';
     contentContainer.style.padding = '40px';
     contentContainer.style.textAlign = 'center';
+    contentContainer.style.marginTop = 'auto';
+    contentContainer.style.marginBottom = 'auto';
 
     // Title
     const title = document.createElement('h1');
@@ -946,6 +949,68 @@ export class RanchGame implements Game {
       return chickenDiv;
     };
 
+    // Determine which chicken is the newest unlocked and show it first
+    // The newest unlocked chicken is the one that was unlocked in the current game level
+    // Game 5 (wins >= 4): Bald is newest
+    // Game 4 (wins >= 3): Fried is newest
+    // Game 3 (wins >= 2): Zombie is newest
+    // Game 2 (wins >= 1): Nuclear is newest
+    // Game 1: No new unlocks, show in default order
+
+    // Track which chickens we've added to avoid duplicates
+    const addedChickens = new Set<string>();
+
+    // Show newest unlocked chicken first
+    if (isGame5 && this.initialBald > 0) {
+      // Bald chickens are newest in Game 5
+      chickensContainer.appendChild(
+        createChickenDescription(
+          '🪶',
+          'Pollitos Pelones',
+          'Te tiran plumas que te hacen ver feo',
+          this.initialBald,
+          'bald'
+        )
+      );
+      addedChickens.add('bald');
+    } else if (isGame4 && this.initialFried > 0) {
+      // Fried chickens are newest in Game 4
+      chickensContainer.appendChild(
+        createChickenDescription(
+          '🍗',
+          'Pollitos Fritos',
+          'Te hacen 10% más grande cuando los atrapas',
+          this.initialFried,
+          'fried'
+        )
+      );
+      addedChickens.add('fried');
+    } else if (isGame3 && this.initialZombie > 0) {
+      // Zombie chickens are newest in Game 3
+      chickensContainer.appendChild(
+        createChickenDescription(
+          '🧟',
+          'Pollitos Zombies',
+          'Te quitan una vida cuando los atrapas',
+          this.initialZombie,
+          'zombie'
+        )
+      );
+      addedChickens.add('zombie');
+    } else if (isGame2 && this.initialNuclear > 0) {
+      // Nuclear chickens are newest in Game 2
+      chickensContainer.appendChild(
+        createChickenDescription(
+          '☢️',
+          'Pollitos Nucleares',
+          'Aumentan el rasho láser en 10%',
+          this.initialNuclear,
+          'nuclear'
+        )
+      );
+      addedChickens.add('nuclear');
+    }
+
     // Always show Military chickens
     chickensContainer.appendChild(
       createChickenDescription(
@@ -979,8 +1044,8 @@ export class RanchGame implements Game {
       )
     );
 
-    // Show Nuclear chickens only in Game 2+
-    if (this.initialNuclear > 0) {
+    // Show other unlocked chickens (if not already added as newest)
+    if (this.initialNuclear > 0 && !addedChickens.has('nuclear')) {
       chickensContainer.appendChild(
         createChickenDescription(
           '☢️',
@@ -992,8 +1057,7 @@ export class RanchGame implements Game {
       );
     }
 
-    // Show Zombie chickens only in Game 3+
-    if (this.initialZombie > 0) {
+    if (this.initialZombie > 0 && !addedChickens.has('zombie')) {
       chickensContainer.appendChild(
         createChickenDescription(
           '🧟',
@@ -1005,8 +1069,7 @@ export class RanchGame implements Game {
       );
     }
 
-    // Show Fried chickens only in Game 4+
-    if (this.initialFried > 0) {
+    if (this.initialFried > 0 && !addedChickens.has('fried')) {
       chickensContainer.appendChild(
         createChickenDescription(
           '🍗',
@@ -1018,8 +1081,7 @@ export class RanchGame implements Game {
       );
     }
 
-    // Show Bald chickens only in Game 5+
-    if (this.initialBald > 0) {
+    if (this.initialBald > 0 && !addedChickens.has('bald')) {
       chickensContainer.appendChild(
         createChickenDescription(
           '🪶',
@@ -1094,15 +1156,27 @@ export class RanchGame implements Game {
         this.introOverlay.style.backgroundColor = 'rgba(0, 0, 0, 0.95)';
         this.introOverlay.style.display = 'flex';
         this.introOverlay.style.flexDirection = 'column';
-        this.introOverlay.style.justifyContent = 'center';
+        this.introOverlay.style.justifyContent = 'flex-start';
         this.introOverlay.style.alignItems = 'center';
+        this.introOverlay.style.overflowY = 'auto';
         this.introOverlay.style.zIndex = '3000';
         this.introOverlay.style.color = '#fff';
+        
+        // Create container for error message and button
+        const errorContainer = document.createElement('div');
+        errorContainer.style.display = 'flex';
+        errorContainer.style.flexDirection = 'column';
+        errorContainer.style.alignItems = 'center';
+        errorContainer.style.justifyContent = 'center';
+        errorContainer.style.marginTop = 'auto';
+        errorContainer.style.marginBottom = 'auto';
+        errorContainer.style.padding = '40px';
         
         const errorMsg = document.createElement('div');
         errorMsg.textContent = 'Error al cargar la pantalla de introducción. Presiona "Comenzar" para jugar.';
         errorMsg.style.fontSize = '24px';
         errorMsg.style.marginBottom = '20px';
+        errorMsg.style.textAlign = 'center';
         
         const startButton = document.createElement('button');
         startButton.textContent = 'Comenzar';
@@ -1113,6 +1187,17 @@ export class RanchGame implements Game {
         startButton.style.border = 'none';
         startButton.style.borderRadius = '10px';
         startButton.style.cursor = 'pointer';
+        startButton.style.fontWeight = 'bold';
+        startButton.style.boxShadow = '0 4px 8px rgba(0,0,0,0.3)';
+        startButton.style.transition = 'all 0.3s ease';
+        startButton.addEventListener('mouseenter', () => {
+          startButton.style.backgroundColor = '#45a049';
+          startButton.style.transform = 'scale(1.05)';
+        });
+        startButton.addEventListener('mouseleave', () => {
+          startButton.style.backgroundColor = '#4CAF50';
+          startButton.style.transform = 'scale(1)';
+        });
         startButton.addEventListener('click', () => {
           this.hasStarted = true;
           if (this.introOverlay && this.introOverlay.parentNode) {
@@ -1127,8 +1212,9 @@ export class RanchGame implements Game {
           }
         });
         
-        this.introOverlay.appendChild(errorMsg);
-        this.introOverlay.appendChild(startButton);
+        errorContainer.appendChild(errorMsg);
+        errorContainer.appendChild(startButton);
+        this.introOverlay.appendChild(errorContainer);
         document.body.appendChild(this.introOverlay);
       }
     }
