@@ -70,10 +70,14 @@ export class RanchGame implements Game {
     this.engine.camera.position.set(0, 5, 10);
     this.engine.camera.lookAt(0, 0, 0);
 
+    // Load wins from localStorage BEFORE creating army (needed for unlock logic)
+    this.loadWins();
+
     // Create player (el pollo gigante - el personaje jugable)
     this.player = new GiantChickenPlayer(engine);
 
     // Create army of pollitos (militares, doctores, nucleares, zombies)
+    // This needs wins to be loaded first to determine which chickens to unlock
     this.createChickenArmy();
 
     // Setup UI for lives
@@ -84,9 +88,6 @@ export class RanchGame implements Game {
 
     // Initialize previous lives tracker
     this.previousLives = this.player.getLives();
-
-    // Load wins from localStorage
-    this.loadWins();
 
     // Apply unlocked chicken bonuses
     this.applyUnlockedBonuses();
@@ -205,6 +206,7 @@ export class RanchGame implements Game {
 
     // Fried chickens unlocked in Game 4 (wins >= 3)
     if (isGame4) {
+      console.log(`[RanchGame] Creating 8 fried chickens for Game 4 (wins: ${this.wins})`);
       for (let i = 0; i < 8; i++) {
         this.army.push(new FriedChicken(this.engine, { 
           position: positions[positionIndex++], 
@@ -212,6 +214,9 @@ export class RanchGame implements Game {
         }));
       }
       this.initialFried = 8;
+      console.log(`[RanchGame] Created ${this.initialFried} fried chickens, total army size: ${this.army.length}`);
+    } else {
+      console.log(`[RanchGame] Fried chickens not unlocked yet (wins: ${this.wins}, need >= 3)`);
     }
 
     // Bald chickens unlocked in Game 5 (wins >= 4)
