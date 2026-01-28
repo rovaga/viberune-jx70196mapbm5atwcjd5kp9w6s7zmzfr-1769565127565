@@ -655,166 +655,195 @@ export class RanchGame implements Game {
    * Creates a preview canvas of a chicken type for display in the intro screen
    */
   private createChickenPreview(chickenType: string): HTMLCanvasElement {
-    // Create chicken instance based on type (positioned far away from main scene)
-    // Position it at a location that won't interfere with the game
-    const position = new THREE.Vector3(1000, 0, 1000);
-    let chicken: Chicken | null = null;
-    
-    switch (chickenType) {
-      case 'military':
-        chicken = new MilitaryChicken(this.engine, { position });
-        break;
-      case 'doctor':
-        chicken = new DoctorChicken(this.engine, { position });
-        break;
-      case 'freeRange':
-        chicken = new FreeRangeChicken(this.engine, { position });
-        break;
-      case 'nuclear':
-        chicken = new NuclearChicken(this.engine, { position });
-        break;
-      case 'zombie':
-        chicken = new ZombieChicken(this.engine, { position });
-        break;
-      case 'fried':
-        chicken = new FriedChicken(this.engine, { position });
-        break;
-      case 'bald':
-        chicken = new BaldChicken(this.engine, { position, getFeathers: () => [] });
-        break;
-    }
-    
-    if (!chicken) {
-      // Fallback: create a simple canvas
+    try {
+      // Create chicken instance based on type (positioned far away from main scene)
+      // Position it at a location that won't interfere with the game
+      const position = new THREE.Vector3(1000, 0, 1000);
+      let chicken: Chicken | null = null;
+      
+      switch (chickenType) {
+        case 'military':
+          chicken = new MilitaryChicken(this.engine, { position });
+          break;
+        case 'doctor':
+          chicken = new DoctorChicken(this.engine, { position });
+          break;
+        case 'freeRange':
+          chicken = new FreeRangeChicken(this.engine, { position });
+          break;
+        case 'nuclear':
+          chicken = new NuclearChicken(this.engine, { position });
+          break;
+        case 'zombie':
+          chicken = new ZombieChicken(this.engine, { position });
+          break;
+        case 'fried':
+          chicken = new FriedChicken(this.engine, { position });
+          break;
+        case 'bald':
+          chicken = new BaldChicken(this.engine, { position, getFeathers: () => [] });
+          break;
+      }
+      
+      if (!chicken) {
+        // Fallback: create a simple canvas
+        return this.createFallbackCanvas();
+      }
+      
+      // Get the chicken mesh
+      const chickenMesh = chicken.getMesh();
+      
+      // Create a temporary scene for preview
+      const previewScene = new THREE.Scene();
+      previewScene.background = new THREE.Color(0x1a1a1a); // Dark background
+      
+      // Setup lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+      previewScene.add(ambientLight);
+      
+      const directionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
+      directionalLight.position.set(5, 10, 5);
+      directionalLight.castShadow = false; // Disable shadows for preview to avoid issues
+      previewScene.add(directionalLight);
+      
+      // Temporarily move the chicken mesh to preview scene for rendering
+      // Store original parent and position
+      const originalParent = chickenMesh.parent;
+      const originalPosition = chickenMesh.position.clone();
+      const originalRotation = chickenMesh.rotation.clone();
+      const originalScale = chickenMesh.scale.clone();
+      
+      // Reset mesh transform for preview
+      chickenMesh.position.set(0, 0, 0);
+      chickenMesh.rotation.set(0, Math.PI / 4, 0); // Slight angle for better view
+      chickenMesh.scale.set(1, 1, 1); // Reset scale to compute bounding box correctly
+      
+      // Move mesh to preview scene
+      if (originalParent) {
+        originalParent.remove(chickenMesh);
+      }
+      previewScene.add(chickenMesh);
+      
+      // Compute bounding box to center the chicken properly
+      const box = new THREE.Box3().setFromObject(chickenMesh);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      
+      // Check if bounding box is valid
+      if (size.x === 0 && size.y === 0 && size.z === 0) {
+        // Invalid bounding box, restore mesh and return fallback
+        previewScene.remove(chickenMesh);
+        chickenMesh.position.copy(originalPosition);
+        chickenMesh.rotation.copy(originalRotation);
+        chickenMesh.scale.copy(originalScale);
+        if (originalParent) {
+          originalParent.add(chickenMesh);
+        } else {
+          this.engine.scene.add(chickenMesh);
+        }
+        chicken.dispose();
+        return this.createFallbackCanvas();
+      }
+      
+      // Center the chicken at origin
+      chickenMesh.position.sub(center);
+      
+      // Create camera
+      const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+      
+      // Calculate camera distance to fit the entire chicken
+      // Use the largest dimension to ensure everything fits
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const distance = maxDim > 0 ? maxDim * 2.5 : 5; // Add padding, fallback to 5 if invalid
+      
+      // Position camera to view the chicken from slightly above and in front
+      camera.position.set(distance * 0.3, distance * 0.4, distance);
+      camera.lookAt(0, 0, 0); // Look at the centered chicken
+      
+      // Create renderer
       const canvas = document.createElement('canvas');
       canvas.width = 128;
       canvas.height = 128;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.fillStyle = '#666';
-        ctx.fillRect(0, 0, 128, 128);
-        ctx.fillStyle = '#fff';
-        ctx.font = '16px Arial';
-        ctx.textAlign = 'center';
-        ctx.fillText('?', 64, 64);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+      renderer.setSize(128, 128);
+      renderer.shadowMap.enabled = false; // Disable shadows for preview
+      
+      // Render the preview
+      renderer.render(previewScene, camera);
+      
+      // Move mesh back to original position, rotation, scale and parent before disposing
+      previewScene.remove(chickenMesh);
+      chickenMesh.position.copy(originalPosition);
+      chickenMesh.rotation.copy(originalRotation);
+      chickenMesh.scale.copy(originalScale);
+      if (originalParent) {
+        originalParent.add(chickenMesh);
+      } else {
+        this.engine.scene.add(chickenMesh);
       }
+      
+      // Dispose the temporary chicken instance (this will remove it from main scene)
+      chicken.dispose();
+      
+      // Dispose renderer
+      renderer.dispose();
+      
       return canvas;
+    } catch (error) {
+      console.error(`[RanchGame] Error creating chicken preview for type "${chickenType}":`, error);
+      // Return fallback canvas on any error
+      return this.createFallbackCanvas();
     }
-    
-    // Get the chicken mesh
-    const chickenMesh = chicken.getMesh();
-    
-    // Create a temporary scene for preview
-    const previewScene = new THREE.Scene();
-    previewScene.background = new THREE.Color(0x1a1a1a); // Dark background
-    
-    // Setup lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
-    previewScene.add(ambientLight);
-    
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
-    directionalLight.position.set(5, 10, 5);
-    directionalLight.castShadow = true;
-    previewScene.add(directionalLight);
-    
-    // Temporarily move the chicken mesh to preview scene for rendering
-    // Store original parent and position
-    const originalParent = chickenMesh.parent;
-    const originalPosition = chickenMesh.position.clone();
-    const originalRotation = chickenMesh.rotation.clone();
-    const originalScale = chickenMesh.scale.clone();
-    
-    // Reset mesh transform for preview
-    chickenMesh.position.set(0, 0, 0);
-    chickenMesh.rotation.set(0, Math.PI / 4, 0); // Slight angle for better view
-    chickenMesh.scale.set(1, 1, 1); // Reset scale to compute bounding box correctly
-    
-    // Move mesh to preview scene
-    if (originalParent) {
-      originalParent.remove(chickenMesh);
-    }
-    previewScene.add(chickenMesh);
-    
-    // Compute bounding box to center the chicken properly
-    const box = new THREE.Box3().setFromObject(chickenMesh);
-    const center = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3());
-    
-    // Center the chicken at origin
-    chickenMesh.position.sub(center);
-    
-    // Create camera
-    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-    
-    // Calculate camera distance to fit the entire chicken
-    // Use the largest dimension to ensure everything fits
-    const maxDim = Math.max(size.x, size.y, size.z);
-    const distance = maxDim * 2.5; // Add padding
-    
-    // Position camera to view the chicken from slightly above and in front
-    camera.position.set(distance * 0.3, distance * 0.4, distance);
-    camera.lookAt(0, 0, 0); // Look at the centered chicken
-    
-    // Create renderer
+  }
+
+  /**
+   * Creates a fallback canvas when preview creation fails
+   */
+  private createFallbackCanvas(): HTMLCanvasElement {
     const canvas = document.createElement('canvas');
     canvas.width = 128;
     canvas.height = 128;
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-    renderer.setSize(128, 128);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    
-    // Render the preview
-    renderer.render(previewScene, camera);
-    
-    // Move mesh back to original position, rotation, scale and parent before disposing
-    previewScene.remove(chickenMesh);
-    chickenMesh.position.copy(originalPosition);
-    chickenMesh.rotation.copy(originalRotation);
-    chickenMesh.scale.copy(originalScale);
-    if (originalParent) {
-      originalParent.add(chickenMesh);
-    } else {
-      this.engine.scene.add(chickenMesh);
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#666';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#fff';
+      ctx.font = '16px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('?', 64, 64);
     }
-    
-    // Dispose the temporary chicken instance (this will remove it from main scene)
-    chicken.dispose();
-    
-    // Dispose renderer
-    renderer.dispose();
-    
     return canvas;
   }
 
   private showIntroScreen(): void {
-    // Remove existing intro overlay if present
-    if (this.introOverlay && this.introOverlay.parentNode) {
-      document.body.removeChild(this.introOverlay);
-    }
+    try {
+      // Remove existing intro overlay if present
+      if (this.introOverlay && this.introOverlay.parentNode) {
+        document.body.removeChild(this.introOverlay);
+      }
 
-    // Determine which chickens are available in this level
-    const isGame2 = this.wins >= 1;
-    const isGame3 = this.wins >= 2;
-    const isGame4 = this.wins >= 3;
-    const isGame5 = this.wins >= 4;
-    const gameNumber = isGame5 ? 5 : isGame4 ? 4 : isGame3 ? 3 : isGame2 ? 2 : 1;
+      // Determine which chickens are available in this level
+      const isGame2 = this.wins >= 1;
+      const isGame3 = this.wins >= 2;
+      const isGame4 = this.wins >= 3;
+      const isGame5 = this.wins >= 4;
+      const gameNumber = isGame5 ? 5 : isGame4 ? 4 : isGame3 ? 3 : isGame2 ? 2 : 1;
 
-    // Create intro overlay
-    this.introOverlay = document.createElement('div');
-    this.introOverlay.style.position = 'fixed';
-    this.introOverlay.style.top = '0';
-    this.introOverlay.style.left = '0';
-    this.introOverlay.style.width = '100%';
-    this.introOverlay.style.height = '100%';
-    this.introOverlay.style.backgroundColor = 'rgba(0, 0, 0, 0.95)';
-    this.introOverlay.style.display = 'flex';
-    this.introOverlay.style.flexDirection = 'column';
-    this.introOverlay.style.justifyContent = 'center';
-    this.introOverlay.style.alignItems = 'center';
-    this.introOverlay.style.zIndex = '3000';
-    this.introOverlay.style.color = '#fff';
-    this.introOverlay.style.fontFamily = 'Arial, sans-serif';
+      // Create intro overlay
+      this.introOverlay = document.createElement('div');
+      this.introOverlay.style.position = 'fixed';
+      this.introOverlay.style.top = '0';
+      this.introOverlay.style.left = '0';
+      this.introOverlay.style.width = '100%';
+      this.introOverlay.style.height = '100%';
+      this.introOverlay.style.backgroundColor = 'rgba(0, 0, 0, 0.95)';
+      this.introOverlay.style.display = 'flex';
+      this.introOverlay.style.flexDirection = 'column';
+      this.introOverlay.style.justifyContent = 'center';
+      this.introOverlay.style.alignItems = 'center';
+      this.introOverlay.style.zIndex = '3000';
+      this.introOverlay.style.color = '#fff';
+      this.introOverlay.style.fontFamily = 'Arial, sans-serif';
 
     // Create content container
     const contentContainer = document.createElement('div');
@@ -877,12 +906,21 @@ export class RanchGame implements Game {
       previewContainer.style.borderRadius = '8px';
       previewContainer.style.border = '2px solid rgba(255, 255, 255, 0.2)';
 
-      // Create preview canvas
-      const previewCanvas = this.createChickenPreview(chickenType);
-      previewCanvas.style.width = '100%';
-      previewCanvas.style.height = '100%';
-      previewCanvas.style.objectFit = 'contain';
-      previewContainer.appendChild(previewCanvas);
+      // Create preview canvas with error handling
+      try {
+        const previewCanvas = this.createChickenPreview(chickenType);
+        previewCanvas.style.width = '100%';
+        previewCanvas.style.height = '100%';
+        previewCanvas.style.objectFit = 'contain';
+        previewContainer.appendChild(previewCanvas);
+      } catch (error) {
+        console.error(`[RanchGame] Error creating preview for ${chickenType}:`, error);
+        // Add fallback emoji or placeholder
+        const fallback = document.createElement('div');
+        fallback.textContent = emoji;
+        fallback.style.fontSize = '48px';
+        previewContainer.appendChild(fallback);
+      }
       chickenDiv.appendChild(previewContainer);
 
       // Create text container
@@ -1039,6 +1077,61 @@ export class RanchGame implements Game {
 
     this.introOverlay.appendChild(contentContainer);
     document.body.appendChild(this.introOverlay);
+    } catch (error) {
+      console.error('[RanchGame] Error showing intro screen:', error);
+      // Ensure overlay is still shown even if there's an error
+      if (this.introOverlay && !this.introOverlay.parentNode) {
+        document.body.appendChild(this.introOverlay);
+      }
+      // If overlay creation failed completely, create a minimal one
+      if (!this.introOverlay) {
+        this.introOverlay = document.createElement('div');
+        this.introOverlay.style.position = 'fixed';
+        this.introOverlay.style.top = '0';
+        this.introOverlay.style.left = '0';
+        this.introOverlay.style.width = '100%';
+        this.introOverlay.style.height = '100%';
+        this.introOverlay.style.backgroundColor = 'rgba(0, 0, 0, 0.95)';
+        this.introOverlay.style.display = 'flex';
+        this.introOverlay.style.flexDirection = 'column';
+        this.introOverlay.style.justifyContent = 'center';
+        this.introOverlay.style.alignItems = 'center';
+        this.introOverlay.style.zIndex = '3000';
+        this.introOverlay.style.color = '#fff';
+        
+        const errorMsg = document.createElement('div');
+        errorMsg.textContent = 'Error al cargar la pantalla de introducción. Presiona "Comenzar" para jugar.';
+        errorMsg.style.fontSize = '24px';
+        errorMsg.style.marginBottom = '20px';
+        
+        const startButton = document.createElement('button');
+        startButton.textContent = 'Comenzar';
+        startButton.style.fontSize = '28px';
+        startButton.style.padding = '15px 50px';
+        startButton.style.backgroundColor = '#4CAF50';
+        startButton.style.color = '#fff';
+        startButton.style.border = 'none';
+        startButton.style.borderRadius = '10px';
+        startButton.style.cursor = 'pointer';
+        startButton.addEventListener('click', () => {
+          this.hasStarted = true;
+          if (this.introOverlay && this.introOverlay.parentNode) {
+            document.body.removeChild(this.introOverlay);
+            this.introOverlay = null;
+          }
+          if (this.livesUI) {
+            this.livesUI.style.display = 'block';
+          }
+          if (this.collectedChickensUI) {
+            this.collectedChickensUI.style.display = 'flex';
+          }
+        });
+        
+        this.introOverlay.appendChild(errorMsg);
+        this.introOverlay.appendChild(startButton);
+        document.body.appendChild(this.introOverlay);
+      }
+    }
   }
 
   update(deltaTime: number): void {
