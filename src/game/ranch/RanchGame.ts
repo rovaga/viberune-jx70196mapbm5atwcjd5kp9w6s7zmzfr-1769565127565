@@ -312,14 +312,9 @@ export class RanchGame implements Game {
       }
     }
     
-    // Update UI and player growth if any pollitos were collected
+    // Update UI if any pollitos were collected
     if (totalCollected > 0) {
       this.updateCollectedChickensUI();
-      const totalPollitosCollected = this.collectedMilitary + 
-                                     this.collectedDoctor + 
-                                     this.collectedNuclear + 
-                                     this.collectedZombie;
-      this.player.grow(totalPollitosCollected);
     }
   }
 
