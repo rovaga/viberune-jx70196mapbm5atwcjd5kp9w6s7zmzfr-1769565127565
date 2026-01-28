@@ -88,16 +88,11 @@ export class RanchGame implements Game {
       return this.player ? this.player.getPosition() : null;
     };
 
-    // Calculate total chickens based on unlocked types
-    // Each win unlocks a new chicken type, adding 8 of that type
-    // Start: Military (8) - always available
-    // Win 1: Doctor (8) - unlocked
-    // Win 2: Nuclear (8) - unlocked
-    // Win 3: Zombie (8) - unlocked
-    // Win 4+: Free Range (8) - unlocked
-    // Total = 8 (Military) + 8 * wins (up to 4 wins = 4 types)
-    const unlockedTypes = Math.min(this.wins + 1, 5); // Max 5 types (Military + wins)
-    const totalChickens = unlockedTypes * 8;
+    // New unlock system:
+    // Game 1 (wins = 0): Military (8), Doctor (8), Free Range (8)
+    // Game 2 (wins >= 1): Military (8), Doctor (8), Free Range (8), Nuclear (8)
+    const isGame2 = this.wins >= 1;
+    const totalChickens = isGame2 ? 32 : 24; // 24 for Game 1, 32 for Game 2
 
     // Generate random positions for all chickens to mix them up
     const positions: THREE.Vector3[] = [];
@@ -130,8 +125,8 @@ export class RanchGame implements Game {
     this.initialZombie = 0;
     this.initialFreeRange = 0;
 
-    // Spawn pollitos based on unlocked types
-    // Military chickens are always available (start with 8)
+    // Spawn pollitos based on game number
+    // Military chickens are always available (8)
     for (let i = 0; i < 8; i++) {
       this.army.push(new MilitaryChicken(this.engine, { 
         position: positions[positionIndex++], 
@@ -140,19 +135,26 @@ export class RanchGame implements Game {
     }
     this.initialMilitary = 8;
 
-    // Win 1: Doctor chickens (unlocked after first win)
-    if (this.wins >= 1) {
-      for (let i = 0; i < 8; i++) {
-        this.army.push(new DoctorChicken(this.engine, { 
-          position: positions[positionIndex++], 
-          getPlayerPosition 
-        }));
-      }
-      this.initialDoctor = 8;
+    // Doctor chickens are always available (8)
+    for (let i = 0; i < 8; i++) {
+      this.army.push(new DoctorChicken(this.engine, { 
+        position: positions[positionIndex++], 
+        getPlayerPosition 
+      }));
     }
+    this.initialDoctor = 8;
 
-    // Win 2: Nuclear chickens (unlocked after second win)
-    if (this.wins >= 2) {
+    // Free Range chickens are always available (8)
+    for (let i = 0; i < 8; i++) {
+      this.army.push(new FreeRangeChicken(this.engine, { 
+        position: positions[positionIndex++], 
+        getPlayerPosition 
+      }));
+    }
+    this.initialFreeRange = 8;
+
+    // Nuclear chickens unlocked in Game 2 (wins >= 1)
+    if (isGame2) {
       for (let i = 0; i < 8; i++) {
         this.army.push(new NuclearChicken(this.engine, { 
           position: positions[positionIndex++], 
@@ -162,30 +164,9 @@ export class RanchGame implements Game {
       this.initialNuclear = 8;
     }
 
-    // Win 3: Zombie chickens (unlocked after third win)
-    if (this.wins >= 3) {
-      for (let i = 0; i < 8; i++) {
-        this.army.push(new ZombieChicken(this.engine, { 
-          position: positions[positionIndex++], 
-          getPlayerPosition 
-        }));
-      }
-      this.initialZombie = 8;
-    }
-
-    // Win 4+: Free Range chickens (unlocked after fourth win)
-    if (this.wins >= 4) {
-      const freeRangeCount = 8; // 8 free range chickens
-      for (let i = 0; i < freeRangeCount; i++) {
-        this.army.push(new FreeRangeChicken(this.engine, { 
-          position: positions[positionIndex++], 
-          getPlayerPosition 
-        }));
-      }
-      this.initialFreeRange = freeRangeCount;
-    }
-
-    console.log(`[RanchGame] Created army of ${this.army.length} pollitos (${unlockedTypes} types unlocked)`);
+    const gameNumber = isGame2 ? 2 : 1;
+    const unlockedTypes = isGame2 ? 4 : 3;
+    console.log(`[RanchGame] Created army of ${this.army.length} pollitos for Game ${gameNumber} (${unlockedTypes} types)`);
   }
 
   private respawnAllChicks(): void {
@@ -375,38 +356,31 @@ export class RanchGame implements Game {
       };
       
       // Create progress bars only for unlocked pollito types
-      // Military chickens are always available
+      // Military chickens are always available (Game 1 and Game 2)
       if (this.initialMilitary > 0) {
         this.collectedChickensUI.appendChild(
           createProgressBar('Pollitos Militares', this.collectedMilitary, this.initialMilitary, '🪖', '#2d5016')
         );
       }
       
-      // Doctor chickens unlocked after win 1
+      // Doctor chickens are always available (Game 1 and Game 2)
       if (this.initialDoctor > 0) {
         this.collectedChickensUI.appendChild(
           createProgressBar('Pollitos Doctores', this.collectedDoctor, this.initialDoctor, '👨‍⚕️', '#e0e0e0')
         );
       }
       
-      // Nuclear chickens unlocked after win 2
-      if (this.initialNuclear > 0) {
-        this.collectedChickensUI.appendChild(
-          createProgressBar('Pollitos Nucleares', this.collectedNuclear, this.initialNuclear, '☢️', '#00ff00')
-        );
-      }
-      
-      // Zombie chickens unlocked after win 3
-      if (this.initialZombie > 0) {
-        this.collectedChickensUI.appendChild(
-          createProgressBar('Pollitos Zombies', this.collectedZombie, this.initialZombie, '🧟', '#5a5a3a')
-        );
-      }
-      
-      // Free Range chickens unlocked after win 4
+      // Free Range chickens are always available (Game 1 and Game 2)
       if (this.initialFreeRange > 0) {
         this.collectedChickensUI.appendChild(
           createProgressBar('Pollitos Free Range', this.collectedFreeRange, this.initialFreeRange, '🐓', '#ffd700')
+        );
+      }
+      
+      // Nuclear chickens unlocked in Game 2 (wins >= 1)
+      if (this.initialNuclear > 0) {
+        this.collectedChickensUI.appendChild(
+          createProgressBar('Pollitos Nucleares', this.collectedNuclear, this.initialNuclear, '☢️', '#00ff00')
         );
       }
     }
@@ -514,17 +488,11 @@ export class RanchGame implements Game {
 
     let message = `🎉 ¡Victoria! 🎉\n\nHas atrapado todos los pollos!\n\n`;
     
-    // Check for unlocks - each win unlocks a new chicken type
+    // Check for unlocks - Game 1 unlocks Nuclear chickens for Game 2
     // Note: this.wins was just incremented in handleWin(), so it's the new count
     if (this.wins === 1) {
-      message += `✨ ¡Desbloqueado: Pollitos Doctores! ✨\nSe agregaron 8 pollitos doctores al juego.\nEl pollo ahora es 10% más grande.`;
-    } else if (this.wins === 2) {
-      message += `✨ ¡Desbloqueado: Pollitos Nucleares! ✨\nSe agregaron 8 pollitos nucleares al juego.\nEl pollo ahora es 20% más grande (10% adicional).`;
-    } else if (this.wins === 3) {
-      message += `✨ ¡Desbloqueado: Pollitos Zombies! ✨\nSe agregaron 8 pollitos zombies al juego.`;
-    } else if (this.wins === 4) {
-      message += `✨ ¡Desbloqueado: Pollitos Free Range! ✨\nSe agregaron 8 pollitos free range al juego.`;
-    } else if (this.wins > 4) {
+      message += `✨ ¡Desbloqueado: Pollitos Nucleares! ✨\nSe agregaron 8 pollitos nucleares al juego.\nEl pollo ahora es 10% más grande.`;
+    } else if (this.wins > 1) {
       message += `Total de victorias: ${this.wins}`;
     }
 
@@ -564,13 +532,9 @@ export class RanchGame implements Game {
 
   private applyUnlockedBonuses(): void {
     // Apply size bonuses based on wins
-    // Win 1: Pollo Frito - 10% larger
-    // Win 2: Pollo Nutriólogo - additional 10% larger (total 20%)
+    // Game 2 (wins >= 1): Pollo Frito - 10% larger
     if (this.wins >= 1) {
       this.player.applySizeBonus(0.1); // 10% larger for Pollo Frito
-    }
-    if (this.wins >= 2) {
-      this.player.applySizeBonus(0.1); // Additional 10% larger for Pollo Nutriólogo
     }
   }
 
