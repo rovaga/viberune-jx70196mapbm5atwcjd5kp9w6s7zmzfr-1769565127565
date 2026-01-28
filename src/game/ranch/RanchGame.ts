@@ -491,7 +491,7 @@ export class RanchGame implements Game {
     // Check for unlocks - Game 1 unlocks Nuclear chickens for Game 2
     // Note: this.wins was just incremented in handleWin(), so it's the new count
     if (this.wins === 1) {
-      message += `✨ ¡Desbloqueado: Pollitos Nucleares! ✨\nSe agregaron 8 pollitos nucleares al juego.\nEl pollo ahora es 10% más grande.`;
+      message += `✨ ¡Desbloqueado: Pollitos Nucleares! ✨\nSe agregaron 8 pollitos nucleares al juego.`;
     } else if (this.wins > 1) {
       message += `Total de victorias: ${this.wins}`;
     }
@@ -531,11 +531,9 @@ export class RanchGame implements Game {
   }
 
   private applyUnlockedBonuses(): void {
-    // Apply size bonuses based on wins
-    // Game 2 (wins >= 1): Pollo Frito - 10% larger
-    if (this.wins >= 1) {
-      this.player.applySizeBonus(0.1); // 10% larger for Pollo Frito
-    }
+    // Size bonuses removed - chicken should not change size after victories
+    // Game 2 (wins >= 1): Nuclear chickens unlocked
+    // No size bonus applied
   }
 
   update(deltaTime: number): void {
