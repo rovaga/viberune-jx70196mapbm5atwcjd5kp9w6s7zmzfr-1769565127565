@@ -24,6 +24,7 @@ export class GiantChickenPlayer {
   private lightBeam: THREE.Group;
   private spotlight: THREE.SpotLight;
   private beamCone: THREE.Mesh;
+  private innerBeam: THREE.Mesh;
 
   // Player state
   private position: THREE.Vector3;
@@ -33,6 +34,10 @@ export class GiantChickenPlayer {
   private lives: number = 3;
   private baseScale: number = 1.0; // Base scale for growth calculations
   private currentScale: number = 1.0; // Current scale of the chicken
+
+  // Effect multipliers (modified by caught chickens)
+  private speedMultiplier: number = 1.0; // Reduced by zombie chickens
+  private beamRadiusMultiplier: number = 1.0; // Increased by nuclear chickens
 
   // Player settings (giant chicken is bigger, so adjust accordingly)
   private readonly speed = 0.12;
@@ -365,10 +370,10 @@ export class GiantChickenPlayer {
       opacity: 0.5,
       side: THREE.DoubleSide,
     });
-    const innerBeam = new THREE.Mesh(innerBeamGeometry, innerBeamMaterial);
-    innerBeam.position.set(0, -5, 0);
-    innerBeam.rotation.x = Math.PI;
-    this.lightBeam.add(innerBeam);
+    this.innerBeam = new THREE.Mesh(innerBeamGeometry, innerBeamMaterial);
+    this.innerBeam.position.set(0, -5, 0);
+    this.innerBeam.rotation.x = Math.PI;
+    this.lightBeam.add(this.innerBeam);
   }
 
   /**
@@ -378,7 +383,7 @@ export class GiantChickenPlayer {
   getLightBeamArea(): { center: THREE.Vector3; radius: number } {
     return {
       center: new THREE.Vector3(this.position.x, 0, this.position.z),
-      radius: 2.0 * this.currentScale, // Radius scales with chicken size
+      radius: 2.0 * this.currentScale * this.beamRadiusMultiplier, // Radius scales with chicken size and nuclear effect
     };
   }
 
@@ -435,9 +440,10 @@ export class GiantChickenPlayer {
       worldMoveDirection.addScaledVector(right, moveDirection.x);
       worldMoveDirection.normalize();
 
-      // Move player
-      this.position.x += worldMoveDirection.x * this.speed;
-      this.position.z += worldMoveDirection.z * this.speed;
+      // Move player (apply speed multiplier for zombie effect)
+      const currentSpeed = this.speed * this.speedMultiplier;
+      this.position.x += worldMoveDirection.x * currentSpeed;
+      this.position.z += worldMoveDirection.z * currentSpeed;
 
       // Rotate player to face movement direction
       this.rotation = Math.atan2(worldMoveDirection.x, worldMoveDirection.z);
@@ -493,13 +499,20 @@ export class GiantChickenPlayer {
     this.mesh.position.copy(this.position);
     this.mesh.rotation.y = this.rotation;
 
-    // Animate light beam (pulsing effect)
+    // Animate light beam (pulsing effect and apply radius multiplier)
     const time = Date.now() * 0.001;
     if (this.beamCone) {
       const pulse = 1 + Math.sin(time * 3) * 0.1;
-      this.beamCone.scale.set(pulse, 1, pulse);
+      // Apply beam radius multiplier to visual beam
+      const baseScale = this.beamRadiusMultiplier;
+      this.beamCone.scale.set(pulse * baseScale, 1, pulse * baseScale);
+      if (this.innerBeam) {
+        this.innerBeam.scale.set(pulse * baseScale, 1, pulse * baseScale);
+      }
       if (this.spotlight) {
         this.spotlight.intensity = 2 + Math.sin(time * 3) * 0.5;
+        // Update spotlight angle to match beam width
+        this.spotlight.angle = (Math.PI / 4) * this.beamRadiusMultiplier;
       }
     }
 
@@ -608,6 +621,32 @@ export class GiantChickenPlayer {
   }
 
   /**
+   * Add lives to the player (used by doctor chickens)
+   */
+  addLives(amount: number): void {
+    this.lives += amount;
+    console.log(`[GiantChickenPlayer] Added ${amount} lives! Total lives: ${this.lives}`);
+  }
+
+  /**
+   * Modify speed multiplier (used by zombie chickens)
+   * @param amount Amount to change speed multiplier by (negative values slow down)
+   */
+  modifySpeed(amount: number): void {
+    this.speedMultiplier = Math.max(0.1, Math.min(2.0, this.speedMultiplier + amount)); // Clamp between 0.1 and 2.0
+    console.log(`[GiantChickenPlayer] Speed multiplier changed to ${this.speedMultiplier.toFixed(2)}`);
+  }
+
+  /**
+   * Modify beam radius multiplier (used by nuclear chickens)
+   * @param amount Amount to change beam radius multiplier by (positive values widen beam)
+   */
+  modifyBeamRadius(amount: number): void {
+    this.beamRadiusMultiplier = Math.max(0.5, Math.min(3.0, this.beamRadiusMultiplier + amount)); // Clamp between 0.5 and 3.0
+    console.log(`[GiantChickenPlayer] Beam radius multiplier changed to ${this.beamRadiusMultiplier.toFixed(2)}`);
+  }
+
+  /**
    * Grow the giant chicken based on the number of chickens collected
    * Each chicken increases size by a small amount
    */
@@ -683,6 +722,10 @@ export class GiantChickenPlayer {
     if (this.beamCone) {
       this.beamCone.geometry.dispose();
       (this.beamCone.material as THREE.Material).dispose();
+    }
+    if (this.innerBeam) {
+      this.innerBeam.geometry.dispose();
+      (this.innerBeam.material as THREE.Material).dispose();
     }
     if (this.spotlight) {
       this.spotlight.dispose();

@@ -290,19 +290,29 @@ export class RanchGame implements Game {
       
       // Check if pollito is within the beam radius
       if (distance <= beamArea.radius) {
-        // Determine pollito type and update appropriate counter
+        // Determine pollito type and apply effects
         if (pollito instanceof MilitaryChicken) {
           this.collectedMilitary++;
           console.log(`[RanchGame] Collected pollito militar! Total militares: ${this.collectedMilitary}`);
+          // Military chickens take lives when caught
+          this.player.takeDamage();
+          this.updateLivesUI();
         } else if (pollito instanceof DoctorChicken) {
           this.collectedDoctor++;
           console.log(`[RanchGame] Collected pollito doctor! Total doctores: ${this.collectedDoctor}`);
+          // Doctor chickens give lives
+          this.player.addLives(1);
+          this.updateLivesUI();
         } else if (pollito instanceof NuclearChicken) {
           this.collectedNuclear++;
           console.log(`[RanchGame] Collected pollito nuclear! Total nucleares: ${this.collectedNuclear}`);
+          // Nuclear chickens widen the laser beam
+          this.player.modifyBeamRadius(0.2); // Increase beam radius by 20%
         } else if (pollito instanceof ZombieChicken) {
           this.collectedZombie++;
           console.log(`[RanchGame] Collected pollito zombie! Total zombies: ${this.collectedZombie}`);
+          // Zombie chickens slow down the player
+          this.player.modifySpeed(-0.1); // Reduce speed by 10%
         }
         
         // Collect the pollito
