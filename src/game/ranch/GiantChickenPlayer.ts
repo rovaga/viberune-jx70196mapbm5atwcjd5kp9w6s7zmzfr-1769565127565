@@ -14,9 +14,13 @@ export class GiantChickenPlayer {
   private body: THREE.Mesh;
   private head: THREE.Mesh;
   private beak: THREE.Mesh;
-  private comb: THREE.Mesh;
+  private comb: THREE.Mesh[];
+  private wattle: THREE.Mesh;
+  private eyes: THREE.Mesh[];
   private legs: THREE.Mesh[];
+  private feet: THREE.Mesh[];
   private wings: THREE.Mesh[];
+  private tailFeathers: THREE.Mesh[];
 
   // Player state
   private position: THREE.Vector3;
@@ -50,11 +54,12 @@ export class GiantChickenPlayer {
     this.mesh = new THREE.Group();
     engine.scene.add(this.mesh);
 
-    // Create body (large, round chicken body)
+    // Create body (large, round chicken body with better proportions)
     const bodyGeometry = new THREE.SphereGeometry(0.8, 16, 16);
     const bodyMaterial = new THREE.MeshStandardMaterial({
-      color: 0xffffff, // White chicken
-      roughness: 0.8,
+      color: 0xf5f5dc, // Cream/beige color for more realistic chicken
+      roughness: 0.7,
+      metalness: 0.1,
     });
     this.body = new THREE.Mesh(bodyGeometry, bodyMaterial);
     this.body.position.y = 0.8;
@@ -67,18 +72,19 @@ export class GiantChickenPlayer {
     const headGeometry = new THREE.SphereGeometry(0.4, 16, 16);
     const headMaterial = new THREE.MeshStandardMaterial({
       color: 0xffd700, // Golden/yellow
-      roughness: 0.8,
+      roughness: 0.6,
+      metalness: 0.05,
     });
     this.head = new THREE.Mesh(headGeometry, headMaterial);
     this.head.position.set(0, 1.2, 0.5);
     this.head.castShadow = true;
     this.mesh.add(this.head);
 
-    // Create beak (large orange beak)
-    const beakGeometry = new THREE.ConeGeometry(0.1, 0.25, 6);
+    // Create beak (large orange beak, more detailed)
+    const beakGeometry = new THREE.ConeGeometry(0.1, 0.25, 8);
     const beakMaterial = new THREE.MeshStandardMaterial({
       color: 0xff8c00, // Orange
-      roughness: 0.8,
+      roughness: 0.5,
     });
     this.beak = new THREE.Mesh(beakGeometry, beakMaterial);
     this.beak.position.set(0, 1.2, 0.75);
@@ -86,24 +92,102 @@ export class GiantChickenPlayer {
     this.beak.castShadow = true;
     this.mesh.add(this.beak);
 
-    // Create comb (red crest on head)
-    const combGeometry = new THREE.ConeGeometry(0.15, 0.4, 6);
+    // Create comb (red crest on head - multiple spikes for more detail)
+    this.comb = [];
     const combMaterial = new THREE.MeshStandardMaterial({
-      color: 0xff0000, // Red
-      roughness: 0.8,
+      color: 0xcc0000, // Deep red
+      roughness: 0.6,
     });
-    this.comb = new THREE.Mesh(combGeometry, combMaterial);
-    this.comb.position.set(0, 1.5, 0.4);
-    this.comb.rotation.x = -Math.PI / 4;
-    this.comb.castShadow = true;
-    this.mesh.add(this.comb);
+    
+    // Main comb spike (center)
+    const mainCombGeometry = new THREE.ConeGeometry(0.12, 0.4, 6);
+    const mainComb = new THREE.Mesh(mainCombGeometry, combMaterial);
+    mainComb.position.set(0, 1.5, 0.4);
+    mainComb.rotation.x = -Math.PI / 4;
+    mainComb.castShadow = true;
+    this.mesh.add(mainComb);
+    this.comb.push(mainComb);
 
-    // Create legs (2 legs for chicken)
+    // Left comb spike
+    const leftCombGeometry = new THREE.ConeGeometry(0.08, 0.3, 6);
+    const leftComb = new THREE.Mesh(leftCombGeometry, combMaterial);
+    leftComb.position.set(-0.15, 1.45, 0.35);
+    leftComb.rotation.x = -Math.PI / 5;
+    leftComb.rotation.z = -0.2;
+    leftComb.castShadow = true;
+    this.mesh.add(leftComb);
+    this.comb.push(leftComb);
+
+    // Right comb spike
+    const rightCombGeometry = new THREE.ConeGeometry(0.08, 0.3, 6);
+    const rightComb = new THREE.Mesh(rightCombGeometry, combMaterial);
+    rightComb.position.set(0.15, 1.45, 0.35);
+    rightComb.rotation.x = -Math.PI / 5;
+    rightComb.rotation.z = 0.2;
+    rightComb.castShadow = true;
+    this.mesh.add(rightComb);
+    this.comb.push(rightComb);
+
+    // Create wattle (red hanging part under beak)
+    const wattleGeometry = new THREE.SphereGeometry(0.08, 8, 8);
+    const wattleMaterial = new THREE.MeshStandardMaterial({
+      color: 0xcc0000, // Deep red
+      roughness: 0.6,
+    });
+    this.wattle = new THREE.Mesh(wattleGeometry, wattleMaterial);
+    this.wattle.position.set(0, 1.05, 0.7);
+    this.wattle.scale.set(1, 1.5, 1);
+    this.wattle.castShadow = true;
+    this.mesh.add(this.wattle);
+
+    // Create eyes
+    this.eyes = [];
+    const eyeGeometry = new THREE.SphereGeometry(0.06, 8, 8);
+    const eyeWhiteMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.3,
+    });
+    const eyePupilMaterial = new THREE.MeshStandardMaterial({
+      color: 0x000000,
+      roughness: 0.1,
+    });
+
+    // Left eye
+    const leftEyeWhite = new THREE.Mesh(eyeGeometry, eyeWhiteMaterial);
+    leftEyeWhite.position.set(-0.12, 1.25, 0.65);
+    leftEyeWhite.castShadow = true;
+    this.mesh.add(leftEyeWhite);
+    this.eyes.push(leftEyeWhite);
+
+    const leftEyePupil = new THREE.Mesh(
+      new THREE.SphereGeometry(0.03, 6, 6),
+      eyePupilMaterial
+    );
+    leftEyePupil.position.set(-0.12, 1.25, 0.68);
+    this.mesh.add(leftEyePupil);
+    this.eyes.push(leftEyePupil);
+
+    // Right eye
+    const rightEyeWhite = new THREE.Mesh(eyeGeometry, eyeWhiteMaterial);
+    rightEyeWhite.position.set(0.12, 1.25, 0.65);
+    rightEyeWhite.castShadow = true;
+    this.mesh.add(rightEyeWhite);
+    this.eyes.push(rightEyeWhite);
+
+    const rightEyePupil = new THREE.Mesh(
+      new THREE.SphereGeometry(0.03, 6, 6),
+      eyePupilMaterial
+    );
+    rightEyePupil.position.set(0.12, 1.25, 0.68);
+    this.mesh.add(rightEyePupil);
+    this.eyes.push(rightEyePupil);
+
+    // Create legs (2 legs for chicken with better proportions)
     this.legs = [];
-    const legGeometry = new THREE.CylinderGeometry(0.1, 0.1, 0.8, 8);
+    const legGeometry = new THREE.CylinderGeometry(0.1, 0.12, 0.8, 8);
     const legMaterial = new THREE.MeshStandardMaterial({
       color: 0xff8c00, // Orange legs
-      roughness: 0.8,
+      roughness: 0.7,
     });
 
     // Left leg
@@ -120,31 +204,116 @@ export class GiantChickenPlayer {
     this.mesh.add(rightLeg);
     this.legs.push(rightLeg);
 
-    // Create wings (2 wings)
-    this.wings = [];
-    const wingGeometry = new THREE.BoxGeometry(0.3, 0.6, 0.1);
-    const wingMaterial = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
+    // Create feet with claws
+    this.feet = [];
+    const footMaterial = new THREE.MeshStandardMaterial({
+      color: 0xff8c00, // Orange feet
+      roughness: 0.7,
+    });
+    const clawMaterial = new THREE.MeshStandardMaterial({
+      color: 0x654321, // Brown claws
       roughness: 0.8,
     });
 
-    // Left wing
-    const leftWing = new THREE.Mesh(wingGeometry, wingMaterial);
+    // Left foot
+    const leftFootGeometry = new THREE.BoxGeometry(0.15, 0.05, 0.2);
+    const leftFoot = new THREE.Mesh(leftFootGeometry, footMaterial);
+    leftFoot.position.set(-0.25, 0, 0.05);
+    leftFoot.castShadow = true;
+    this.mesh.add(leftFoot);
+    this.feet.push(leftFoot);
+
+    // Left foot claws (3 claws)
+    for (let i = 0; i < 3; i++) {
+      const clawGeometry = new THREE.ConeGeometry(0.015, 0.08, 4);
+      const claw = new THREE.Mesh(clawGeometry, clawMaterial);
+      claw.position.set(
+        -0.25 + (i - 1) * 0.04,
+        0,
+        0.15 + i * 0.02
+      );
+      claw.rotation.x = Math.PI / 2;
+      claw.castShadow = true;
+      this.mesh.add(claw);
+      this.feet.push(claw);
+    }
+
+    // Right foot
+    const rightFootGeometry = new THREE.BoxGeometry(0.15, 0.05, 0.2);
+    const rightFoot = new THREE.Mesh(rightFootGeometry, footMaterial);
+    rightFoot.position.set(0.25, 0, 0.05);
+    rightFoot.castShadow = true;
+    this.mesh.add(rightFoot);
+    this.feet.push(rightFoot);
+
+    // Right foot claws (3 claws)
+    for (let i = 0; i < 3; i++) {
+      const clawGeometry = new THREE.ConeGeometry(0.015, 0.08, 4);
+      const claw = new THREE.Mesh(clawGeometry, clawMaterial);
+      claw.position.set(
+        0.25 + (i - 1) * 0.04,
+        0,
+        0.15 + i * 0.02
+      );
+      claw.rotation.x = Math.PI / 2;
+      claw.castShadow = true;
+      this.mesh.add(claw);
+      this.feet.push(claw);
+    }
+
+    // Create wings (2 wings with more feather-like shape)
+    this.wings = [];
+    const wingMaterial = new THREE.MeshStandardMaterial({
+      color: 0xf5f5dc, // Cream color matching body
+      roughness: 0.7,
+      metalness: 0.1,
+    });
+
+    // Left wing (more curved, feather-like)
+    const leftWingGeometry = new THREE.BoxGeometry(0.25, 0.7, 0.12);
+    const leftWing = new THREE.Mesh(leftWingGeometry, wingMaterial);
     leftWing.position.set(-0.6, 0.7, 0);
     leftWing.rotation.z = Math.PI / 6;
+    leftWing.rotation.y = -0.1;
     leftWing.castShadow = true;
     this.mesh.add(leftWing);
     this.wings.push(leftWing);
 
     // Right wing
-    const rightWing = new THREE.Mesh(wingGeometry, wingMaterial);
+    const rightWingGeometry = new THREE.BoxGeometry(0.25, 0.7, 0.12);
+    const rightWing = new THREE.Mesh(rightWingGeometry, wingMaterial);
     rightWing.position.set(0.6, 0.7, 0);
     rightWing.rotation.z = -Math.PI / 6;
+    rightWing.rotation.y = 0.1;
     rightWing.castShadow = true;
     this.mesh.add(rightWing);
     this.wings.push(rightWing);
 
-    console.log('[GiantChickenPlayer] Created');
+    // Create tail feathers (multiple feathers for more detail)
+    this.tailFeathers = [];
+    const tailFeatherMaterial = new THREE.MeshStandardMaterial({
+      color: 0xd3d3d3, // Light gray for tail feathers
+      roughness: 0.6,
+    });
+
+    // Create 5 tail feathers in a fan shape
+    for (let i = 0; i < 5; i++) {
+      const featherGeometry = new THREE.BoxGeometry(0.08, 0.4, 0.05);
+      const feather = new THREE.Mesh(featherGeometry, tailFeatherMaterial);
+      const angle = (i - 2) * 0.3; // Spread feathers in a fan
+      feather.position.set(
+        Math.sin(angle) * 0.3,
+        0.6,
+        -0.6 - Math.abs(angle) * 0.2
+      );
+      feather.rotation.z = angle;
+      feather.rotation.x = -0.2;
+      feather.castShadow = true;
+      this.mesh.add(feather);
+      this.tailFeathers.push(feather);
+    }
+
+    console.log('[GiantChickenPlayer] Created with enhanced details');
   }
 
   update(deltaTime: number): void {
@@ -253,25 +422,52 @@ export class GiantChickenPlayer {
 
     // Animate legs when moving
     const isMoving = Math.abs(this.velocity.x) > 0.01 || Math.abs(this.velocity.z) > 0.01;
+    const time = Date.now() * 0.001;
+    
     if (isMoving) {
       const walkSpeed = 0.1;
-      const legOffset = Math.sin(Date.now() * walkSpeed) * 0.2;
+      const legOffset = Math.sin(time * walkSpeed * 10) * 0.2;
       this.legs[0].rotation.x = legOffset;
       this.legs[1].rotation.x = -legOffset;
 
-      // Animate wings (flapping slightly)
-      const wingFlap = Math.sin(Date.now() * walkSpeed * 2) * 0.1;
+      // Animate wings (flapping slightly when walking)
+      const wingFlap = Math.sin(time * walkSpeed * 20) * 0.08;
       this.wings[0].rotation.z = Math.PI / 6 + wingFlap;
       this.wings[1].rotation.z = -Math.PI / 6 - wingFlap;
 
       // Bobbing motion (chicken bobs as it walks)
-      this.body.position.y = 0.8 + Math.sin(Date.now() * 0.005) * 0.05;
-      this.head.position.y = 1.2 + Math.sin(Date.now() * 0.005) * 0.05;
+      const bobAmount = Math.sin(time * 5) * 0.05;
+      this.body.position.y = 0.8 + bobAmount;
+      this.head.position.y = 1.2 + bobAmount;
+
+      // Animate head bobbing (chickens bob their heads when walking)
+      const headBob = Math.sin(time * 10) * 0.03;
+      this.head.position.y += headBob;
+
+      // Animate wattle (swings slightly when moving)
+      const wattleSwing = Math.sin(time * 8) * 0.05;
+      this.wattle.position.x = wattleSwing;
+
+      // Animate tail feathers (slight sway)
+      this.tailFeathers.forEach((feather, index) => {
+        const sway = Math.sin(time * 6 + index * 0.5) * 0.05;
+        feather.rotation.z += sway * 0.1;
+      });
     } else {
+      // Idle animations
       this.legs[0].rotation.x = 0;
       this.legs[1].rotation.x = 0;
       this.wings[0].rotation.z = Math.PI / 6;
       this.wings[1].rotation.z = -Math.PI / 6;
+      
+      // Gentle breathing/idle bob
+      const idleBob = Math.sin(time * 2) * 0.02;
+      this.body.position.y = 0.8 + idleBob;
+      this.head.position.y = 1.2 + idleBob;
+
+      // Head slight rotation (looking around)
+      const headLook = Math.sin(time * 0.5) * 0.1;
+      this.head.rotation.y = headLook;
     }
   }
 
@@ -341,17 +537,37 @@ export class GiantChickenPlayer {
     (this.head.material as THREE.Material).dispose();
     this.beak.geometry.dispose();
     (this.beak.material as THREE.Material).dispose();
-    this.comb.geometry.dispose();
-    (this.comb.material as THREE.Material).dispose();
+    this.wattle.geometry.dispose();
+    (this.wattle.material as THREE.Material).dispose();
+    
+    for (const combPiece of this.comb) {
+      combPiece.geometry.dispose();
+      (combPiece.material as THREE.Material).dispose();
+    }
+    
+    for (const eye of this.eyes) {
+      eye.geometry.dispose();
+      (eye.material as THREE.Material).dispose();
+    }
     
     for (const leg of this.legs) {
       leg.geometry.dispose();
       (leg.material as THREE.Material).dispose();
     }
     
+    for (const foot of this.feet) {
+      foot.geometry.dispose();
+      (foot.material as THREE.Material).dispose();
+    }
+    
     for (const wing of this.wings) {
       wing.geometry.dispose();
       (wing.material as THREE.Material).dispose();
+    }
+    
+    for (const feather of this.tailFeathers) {
+      feather.geometry.dispose();
+      (feather.material as THREE.Material).dispose();
     }
     
     console.log('[GiantChickenPlayer] Disposed');
