@@ -13,16 +13,20 @@ import { DoctorChicken } from './DoctorChicken';
 import { NuclearChicken } from './NuclearChicken';
 import { ZombieChicken } from './ZombieChicken';
 import { FreeRangeChicken } from './FreeRangeChicken';
-import { Chicken } from './Chicken'; // Base class for pollitos (military, doctor, nuclear, zombie, free range)
+import { FriedChicken } from './FriedChicken';
+import { BaldChicken } from './BaldChicken';
+import { Chicken } from './Chicken'; // Base class for pollitos (military, doctor, nuclear, zombie, free range, fried, bald)
 import { Egg } from './Egg';
+import { Feather } from './Feather';
 
 export class RanchGame implements Game {
   private engine: Engine;
   private player: GiantChickenPlayer; // El pollo (gigante) - el personaje jugable
   private livesUI: HTMLElement | null = null;
   private collectedChickensUI: HTMLElement | null = null;
-  private army: Chicken[] = []; // Los pollitos (militares, doctores, nucleares, zombies)
+  private army: Chicken[] = []; // Los pollitos (militares, doctores, nucleares, zombies, fritos, pelones)
   private eggs: Egg[] = []; // Huevos disparados por los pollos militares
+  private feathers: Feather[] = []; // Plumas disparadas por los pollos pelones
   
   // Track collections per pollito type
   private collectedMilitary: number = 0;
@@ -30,6 +34,8 @@ export class RanchGame implements Game {
   private collectedNuclear: number = 0;
   private collectedZombie: number = 0;
   private collectedFreeRange: number = 0;
+  private collectedFried: number = 0;
+  private collectedBald: number = 0;
   
   // Store initial counts for progress bars
   private initialMilitary: number = 0;
@@ -37,6 +43,8 @@ export class RanchGame implements Game {
   private initialNuclear: number = 0;
   private initialZombie: number = 0;
   private initialFreeRange: number = 0;
+  private initialFried: number = 0;
+  private initialBald: number = 0;
 
   // Track previous lives to detect when they reach 0
   private previousLives: number = 3;
@@ -96,10 +104,21 @@ export class RanchGame implements Game {
     };
 
     // New unlock system:
-    // Game 1 (wins = 0): Military (8), Doctor (8), Free Range (8)
-    // Game 2 (wins >= 1): Military (8), Doctor (8), Free Range (8), Nuclear (8)
+    // Game 1 (wins = 0): Military (8), Doctor (8), Free Range (8) = 24
+    // Game 2 (wins >= 1): Military (8), Doctor (8), Free Range (8), Nuclear (8) = 32
+    // Game 3 (wins >= 2): + Zombie (8) = 40
+    // Game 4 (wins >= 3): + Fried (8) = 48
+    // Game 5 (wins >= 4): + Bald (8) = 56
     const isGame2 = this.wins >= 1;
-    const totalChickens = isGame2 ? 32 : 24; // 24 for Game 1, 32 for Game 2
+    const isGame3 = this.wins >= 2;
+    const isGame4 = this.wins >= 3;
+    const isGame5 = this.wins >= 4;
+    
+    let totalChickens = 24; // Base: Game 1
+    if (isGame2) totalChickens += 8; // + Nuclear
+    if (isGame3) totalChickens += 8; // + Zombie
+    if (isGame4) totalChickens += 8; // + Fried
+    if (isGame5) totalChickens += 8; // + Bald
 
     // Generate random positions for all chickens to mix them up
     const positions: THREE.Vector3[] = [];
@@ -131,6 +150,8 @@ export class RanchGame implements Game {
     this.initialNuclear = 0;
     this.initialZombie = 0;
     this.initialFreeRange = 0;
+    this.initialFried = 0;
+    this.initialBald = 0;
 
     // Spawn pollitos based on game number
     // Military chickens are always available (8)
@@ -171,8 +192,44 @@ export class RanchGame implements Game {
       this.initialNuclear = 8;
     }
 
-    const gameNumber = isGame2 ? 2 : 1;
-    const unlockedTypes = isGame2 ? 4 : 3;
+    // Zombie chickens unlocked in Game 3 (wins >= 2)
+    if (isGame3) {
+      for (let i = 0; i < 8; i++) {
+        this.army.push(new ZombieChicken(this.engine, { 
+          position: positions[positionIndex++], 
+          getPlayerPosition 
+        }));
+      }
+      this.initialZombie = 8;
+    }
+
+    // Fried chickens unlocked in Game 4 (wins >= 3)
+    if (isGame4) {
+      for (let i = 0; i < 8; i++) {
+        this.army.push(new FriedChicken(this.engine, { 
+          position: positions[positionIndex++], 
+          getPlayerPosition 
+        }));
+      }
+      this.initialFried = 8;
+    }
+
+    // Bald chickens unlocked in Game 5 (wins >= 4)
+    if (isGame5) {
+      // Create callback to get feathers array
+      const getFeathers = () => this.feathers;
+      for (let i = 0; i < 8; i++) {
+        this.army.push(new BaldChicken(this.engine, { 
+          position: positions[positionIndex++], 
+          getPlayerPosition,
+          getFeathers
+        }));
+      }
+      this.initialBald = 8;
+    }
+
+    const gameNumber = isGame5 ? 5 : isGame4 ? 4 : isGame3 ? 3 : isGame2 ? 2 : 1;
+    const unlockedTypes = isGame5 ? 7 : isGame4 ? 6 : isGame3 ? 5 : isGame2 ? 4 : 3;
     console.log(`[RanchGame] Created army of ${this.army.length} pollitos for Game ${gameNumber} (${unlockedTypes} types)`);
   }
 
@@ -191,12 +248,20 @@ export class RanchGame implements Game {
     }
     this.eggs = [];
 
+    // Dispose all existing feathers
+    for (const feather of this.feathers) {
+      feather.dispose();
+    }
+    this.feathers = [];
+
     // Reset collected counts
     this.collectedMilitary = 0;
     this.collectedDoctor = 0;
     this.collectedNuclear = 0;
     this.collectedZombie = 0;
     this.collectedFreeRange = 0;
+    this.collectedFried = 0;
+    this.collectedBald = 0;
 
     // Reset player multipliers
     this.player.resetMultipliers();
@@ -398,6 +463,27 @@ export class RanchGame implements Game {
           createProgressBar('Pollitos Nucleares', this.collectedNuclear, this.initialNuclear, '☢️', '#00ff00')
         );
       }
+      
+      // Zombie chickens unlocked in Game 3 (wins >= 2)
+      if (this.initialZombie > 0) {
+        this.collectedChickensUI.appendChild(
+          createProgressBar('Pollitos Zombies', this.collectedZombie, this.initialZombie, '🧟', '#4a5a3a')
+        );
+      }
+      
+      // Fried chickens unlocked in Game 4 (wins >= 3)
+      if (this.initialFried > 0) {
+        this.collectedChickensUI.appendChild(
+          createProgressBar('Pollitos Fritos', this.collectedFried, this.initialFried, '🍗', '#d4a574')
+        );
+      }
+      
+      // Bald chickens unlocked in Game 5 (wins >= 4)
+      if (this.initialBald > 0) {
+        this.collectedChickensUI.appendChild(
+          createProgressBar('Pollitos Pelones', this.collectedBald, this.initialBald, '🪶', '#ffd700')
+        );
+      }
     }
   }
 
@@ -444,6 +530,15 @@ export class RanchGame implements Game {
           console.log(`[RanchGame] Collected pollito free range! Total free range: ${this.collectedFreeRange}`);
           // Free range chickens make the player faster
           this.player.modifySpeed(0.1); // Increase speed by 10%
+        } else if (pollito instanceof FriedChicken) {
+          this.collectedFried++;
+          console.log(`[RanchGame] Collected pollito frito! Total fritos: ${this.collectedFried}`);
+          // Fried chickens make the player 10% bigger
+          this.player.applySizeBonus(0.1); // Increase size by 10%
+        } else if (pollito instanceof BaldChicken) {
+          this.collectedBald++;
+          console.log(`[RanchGame] Collected pollito pelón! Total pelones: ${this.collectedBald}`);
+          // Bald chickens do nothing when caught (they just throw feathers)
         }
         
         // Collect the pollito
@@ -503,11 +598,16 @@ export class RanchGame implements Game {
 
     let message = `🎉 ¡Victoria! 🎉\n\nHas atrapado todos los pollos!\n\n`;
     
-    // Check for unlocks - Game 1 unlocks Nuclear chickens for Game 2
-    // Note: this.wins was just incremented in handleWin(), so it's the new count
+    // Check for unlocks - Note: this.wins was just incremented in handleWin(), so it's the new count
     if (this.wins === 1) {
       message += `✨ ¡Desbloqueado: Pollitos Nucleares! ✨\nSe agregaron 8 pollitos nucleares al juego.`;
-    } else if (this.wins > 1) {
+    } else if (this.wins === 2) {
+      message += `✨ ¡Desbloqueado: Pollitos Zombies! ✨\nSe agregaron 8 pollitos zombies al juego.\nTe quitan una vida cuando los atrapas.`;
+    } else if (this.wins === 3) {
+      message += `✨ ¡Desbloqueado: Pollitos Fritos! ✨\nSe agregaron 8 pollitos fritos al juego.\nTe hacen 10% más grande cuando los atrapas.`;
+    } else if (this.wins === 4) {
+      message += `✨ ¡Desbloqueado: Pollitos Pelones! ✨\nSe agregaron 8 pollitos pelones al juego.\nTe tiran plumas que te hacen ver feo.`;
+    } else if (this.wins > 4) {
       message += `Total de victorias: ${this.wins}`;
     }
 
@@ -559,7 +659,10 @@ export class RanchGame implements Game {
 
     // Determine which chickens are available in this level
     const isGame2 = this.wins >= 1;
-    const gameNumber = isGame2 ? 2 : 1;
+    const isGame3 = this.wins >= 2;
+    const isGame4 = this.wins >= 3;
+    const isGame5 = this.wins >= 4;
+    const gameNumber = isGame5 ? 5 : isGame4 ? 4 : isGame3 ? 3 : isGame2 ? 2 : 1;
 
     // Create intro overlay
     this.introOverlay = document.createElement('div');
@@ -669,7 +772,7 @@ export class RanchGame implements Game {
       )
     );
 
-    // Show Nuclear chickens only in Game 2
+    // Show Nuclear chickens only in Game 2+
     if (this.initialNuclear > 0) {
       chickensContainer.appendChild(
         createChickenDescription(
@@ -677,6 +780,42 @@ export class RanchGame implements Game {
           'Pollitos Nucleares',
           'Amplían tu rayo láser en 20%',
           this.initialNuclear
+        )
+      );
+    }
+
+    // Show Zombie chickens only in Game 3+
+    if (this.initialZombie > 0) {
+      chickensContainer.appendChild(
+        createChickenDescription(
+          '🧟',
+          'Pollitos Zombies',
+          'Te quitan una vida cuando los atrapas',
+          this.initialZombie
+        )
+      );
+    }
+
+    // Show Fried chickens only in Game 4+
+    if (this.initialFried > 0) {
+      chickensContainer.appendChild(
+        createChickenDescription(
+          '🍗',
+          'Pollitos Fritos',
+          'Te hacen 10% más grande cuando los atrapas',
+          this.initialFried
+        )
+      );
+    }
+
+    // Show Bald chickens only in Game 5+
+    if (this.initialBald > 0) {
+      chickensContainer.appendChild(
+        createChickenDescription(
+          '🪶',
+          'Pollitos Pelones',
+          'Te tiran plumas que te hacen ver feo',
+          this.initialBald
         )
       );
     }
@@ -760,6 +899,12 @@ export class RanchGame implements Game {
     // Check for egg collisions with player
     this.checkEggCollisions();
 
+    // Update feathers
+    this.updateFeathers(deltaTime);
+
+    // Check for feather collisions with player
+    this.checkFeatherCollisions();
+
     // Check for pollito collection
     this.checkChickenCollection();
 
@@ -823,6 +968,48 @@ export class RanchGame implements Game {
     }
   }
 
+  private updateFeathers(deltaTime: number): void {
+    for (let i = this.feathers.length - 1; i >= 0; i--) {
+      const feather = this.feathers[i];
+      feather.update(deltaTime);
+
+      // Remove expired feathers
+      if (feather.isExpired()) {
+        feather.dispose();
+        this.feathers.splice(i, 1);
+      }
+    }
+  }
+
+  private checkFeatherCollisions(): void {
+    const playerPosition = this.player.getPosition();
+    const playerRadius = this.player.getRadius();
+
+    for (let i = this.feathers.length - 1; i >= 0; i--) {
+      const feather = this.feathers[i];
+      const featherPosition = feather.getPosition();
+      const featherRadius = feather.getRadius();
+
+      // Calculate distance between player and feather
+      const dx = featherPosition.x - playerPosition.x;
+      const dy = featherPosition.y - playerPosition.y;
+      const dz = featherPosition.z - playerPosition.z;
+      const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+      // Check collision (spheres)
+      if (distance < playerRadius + featherRadius) {
+        // Hit! Attach feather to player (makes it look ugly)
+        this.player.attachFeather(featherPosition);
+
+        // Remove feather from scene
+        feather.dispose();
+        this.feathers.splice(i, 1);
+
+        console.log('[RanchGame] Player hit by feather! Feather attached.');
+      }
+    }
+  }
+
   onResize(width: number, height: number): void {
     // Handle resize if needed
   }
@@ -841,6 +1028,12 @@ export class RanchGame implements Game {
       egg.dispose();
     }
     this.eggs = [];
+
+    // Dispose feathers
+    for (const feather of this.feathers) {
+      feather.dispose();
+    }
+    this.feathers = [];
 
     if (this.livesUI) {
       document.body.removeChild(this.livesUI);

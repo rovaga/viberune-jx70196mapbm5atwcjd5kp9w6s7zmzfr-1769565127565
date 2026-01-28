@@ -21,6 +21,7 @@ export class GiantChickenPlayer {
   private feet: THREE.Mesh[];
   private wings: THREE.Mesh[];
   private tailFeathers: THREE.Mesh[];
+  private attachedFeathers: THREE.Mesh[] = []; // Feathers stuck to the chicken (makes it look ugly)
   private lightBeam: THREE.Group;
   private spotlight: THREE.SpotLight;
   private beamCone: THREE.Mesh;
@@ -646,6 +647,7 @@ export class GiantChickenPlayer {
   resetMultipliers(): void {
     this.speedMultiplier = 1.0;
     this.beamRadiusMultiplier = 1.0;
+    this.removeAllFeathers(); // Also remove feathers when respawning
     console.log('[GiantChickenPlayer] Multipliers reset to default');
   }
 
@@ -703,6 +705,58 @@ export class GiantChickenPlayer {
   modifyBeamRadius(amount: number): void {
     this.beamRadiusMultiplier = Math.max(0.5, Math.min(3.0, this.beamRadiusMultiplier + amount)); // Clamp between 0.5 and 3.0
     console.log(`[GiantChickenPlayer] Beam radius multiplier changed to ${this.beamRadiusMultiplier.toFixed(2)}`);
+  }
+
+  /**
+   * Attach a feather to the chicken (makes it look ugly)
+   * @param featherPosition Position where feather hit the chicken
+   */
+  attachFeather(featherPosition: THREE.Vector3): void {
+    // Create a feather mesh attached to the chicken
+    const featherGeometry = new THREE.PlaneGeometry(0.15, 0.25, 1, 1);
+    const featherMaterial = new THREE.MeshStandardMaterial({
+      color: 0xd3d3d3, // Light gray/white feather color
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.9,
+      roughness: 0.7,
+    });
+    
+    const attachedFeather = new THREE.Mesh(featherGeometry, featherMaterial);
+    
+    // Calculate local position relative to chicken
+    const localPosition = featherPosition.clone().sub(this.position);
+    // Convert to local space (accounting for rotation)
+    const localX = Math.cos(-this.rotation) * localPosition.x - Math.sin(-this.rotation) * localPosition.z;
+    const localZ = Math.sin(-this.rotation) * localPosition.x + Math.cos(-this.rotation) * localPosition.z;
+    
+    attachedFeather.position.set(localX, localPosition.y, localZ);
+    
+    // Random rotation
+    attachedFeather.rotation.set(
+      Math.random() * Math.PI * 2,
+      Math.random() * Math.PI * 2,
+      Math.random() * Math.PI * 2
+    );
+    
+    attachedFeather.castShadow = true;
+    this.mesh.add(attachedFeather);
+    this.attachedFeathers.push(attachedFeather);
+    
+    console.log(`[GiantChickenPlayer] Feather attached! Total feathers: ${this.attachedFeathers.length}`);
+  }
+
+  /**
+   * Remove all attached feathers (used when respawning)
+   */
+  removeAllFeathers(): void {
+    for (const feather of this.attachedFeathers) {
+      this.mesh.remove(feather);
+      feather.geometry.dispose();
+      (feather.material as THREE.Material).dispose();
+    }
+    this.attachedFeathers = [];
+    console.log('[GiantChickenPlayer] All feathers removed');
   }
 
   /**
@@ -773,6 +827,12 @@ export class GiantChickenPlayer {
     }
     
     for (const feather of this.tailFeathers) {
+      feather.geometry.dispose();
+      (feather.material as THREE.Material).dispose();
+    }
+    
+    // Dispose attached feathers
+    for (const feather of this.attachedFeathers) {
       feather.geometry.dispose();
       (feather.material as THREE.Material).dispose();
     }
