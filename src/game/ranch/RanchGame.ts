@@ -722,19 +722,38 @@ export class RanchGame implements Game {
     const originalParent = chickenMesh.parent;
     const originalPosition = chickenMesh.position.clone();
     const originalRotation = chickenMesh.rotation.clone();
+    const originalScale = chickenMesh.scale.clone();
+    
+    // Reset mesh transform for preview
+    chickenMesh.position.set(0, 0, 0);
+    chickenMesh.rotation.set(0, Math.PI / 4, 0); // Slight angle for better view
+    chickenMesh.scale.set(1, 1, 1); // Reset scale to compute bounding box correctly
     
     // Move mesh to preview scene
     if (originalParent) {
       originalParent.remove(chickenMesh);
     }
-    chickenMesh.position.set(0, 0.225, 0);
-    chickenMesh.rotation.set(0, Math.PI / 4, 0); // Slight angle for better view
     previewScene.add(chickenMesh);
+    
+    // Compute bounding box to center the chicken properly
+    const box = new THREE.Box3().setFromObject(chickenMesh);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    
+    // Center the chicken at origin
+    chickenMesh.position.sub(center);
     
     // Create camera
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-    camera.position.set(0, 0.5, 2);
-    camera.lookAt(0, 0.2, 0);
+    
+    // Calculate camera distance to fit the entire chicken
+    // Use the largest dimension to ensure everything fits
+    const maxDim = Math.max(size.x, size.y, size.z);
+    const distance = maxDim * 2.5; // Add padding
+    
+    // Position camera to view the chicken from slightly above and in front
+    camera.position.set(distance * 0.3, distance * 0.4, distance);
+    camera.lookAt(0, 0, 0); // Look at the centered chicken
     
     // Create renderer
     const canvas = document.createElement('canvas');
@@ -748,10 +767,11 @@ export class RanchGame implements Game {
     // Render the preview
     renderer.render(previewScene, camera);
     
-    // Move mesh back to original position and parent before disposing
+    // Move mesh back to original position, rotation, scale and parent before disposing
     previewScene.remove(chickenMesh);
     chickenMesh.position.copy(originalPosition);
     chickenMesh.rotation.copy(originalRotation);
+    chickenMesh.scale.copy(originalScale);
     if (originalParent) {
       originalParent.add(chickenMesh);
     } else {
