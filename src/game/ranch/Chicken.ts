@@ -12,16 +12,16 @@ interface ChickenConfig {
 }
 
 export class Chicken {
-  private engine: Engine;
-  private mesh: THREE.Group;
-  private body: THREE.Mesh;
-  private head: THREE.Mesh;
-  private beak: THREE.Mesh;
-  private comb: THREE.Mesh;
-  private legs: THREE.Mesh[] = [];
-  private position: THREE.Vector3;
-  private wanderDirection: number = 0;
-  private wanderTimer: number = 0;
+  protected engine: Engine;
+  protected mesh: THREE.Group;
+  protected body: THREE.Mesh;
+  protected head: THREE.Mesh;
+  protected beak: THREE.Mesh;
+  protected comb: THREE.Mesh;
+  protected legs: THREE.Mesh[] = [];
+  protected position: THREE.Vector3;
+  protected wanderDirection: number = 0;
+  protected wanderTimer: number = 0;
 
   constructor(engine: Engine, config: ChickenConfig) {
     this.engine = engine;
@@ -159,5 +159,9 @@ export class Chicken {
     }
     
     console.log('[Chicken] Disposed');
+  }
+
+  getMesh(): THREE.Group {
+    return this.mesh;
   }
 }

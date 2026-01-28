@@ -8,11 +8,17 @@ import * as THREE from 'three';
 import type { Engine } from '../../engine/Engine';
 import type { Game } from '../../engine/Types';
 import { GiantChickenPlayer } from './GiantChickenPlayer';
+import { MilitaryChicken } from './MilitaryChicken';
+import { DoctorChicken } from './DoctorChicken';
+import { NuclearChicken } from './NuclearChicken';
+import { ZombieChicken } from './ZombieChicken';
+import { Chicken } from './Chicken';
 
 export class RanchGame implements Game {
   private engine: Engine;
   private player: GiantChickenPlayer;
   private livesUI: HTMLElement | null = null;
+  private army: Chicken[] = [];
 
   constructor(engine: Engine) {
     this.engine = engine;
@@ -30,10 +36,65 @@ export class RanchGame implements Game {
     // Create player (giant chicken)
     this.player = new GiantChickenPlayer(engine);
 
+    // Create army of chickens
+    this.createChickenArmy();
+
     // Setup UI for lives
     this.setupLivesUI();
 
     console.log('[RanchGame] Initialized');
+  }
+
+  private createChickenArmy(): void {
+    // Spawn military chickens
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2;
+      const radius = 5 + Math.random() * 3;
+      const position = new THREE.Vector3(
+        Math.cos(angle) * radius,
+        0,
+        Math.sin(angle) * radius
+      );
+      this.army.push(new MilitaryChicken(this.engine, { position }));
+    }
+
+    // Spawn doctor chickens
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2 + Math.PI / 4;
+      const radius = 8 + Math.random() * 3;
+      const position = new THREE.Vector3(
+        Math.cos(angle) * radius,
+        0,
+        Math.sin(angle) * radius
+      );
+      this.army.push(new DoctorChicken(this.engine, { position }));
+    }
+
+    // Spawn nuclear chickens
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2 + Math.PI / 2;
+      const radius = 11 + Math.random() * 3;
+      const position = new THREE.Vector3(
+        Math.cos(angle) * radius,
+        0,
+        Math.sin(angle) * radius
+      );
+      this.army.push(new NuclearChicken(this.engine, { position }));
+    }
+
+    // Spawn zombie chickens
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2 + (3 * Math.PI / 4);
+      const radius = 14 + Math.random() * 3;
+      const position = new THREE.Vector3(
+        Math.cos(angle) * radius,
+        0,
+        Math.sin(angle) * radius
+      );
+      this.army.push(new ZombieChicken(this.engine, { position }));
+    }
+
+    console.log(`[RanchGame] Created army of ${this.army.length} chickens`);
   }
 
   private setupDesertLighting(): void {
@@ -104,6 +165,11 @@ export class RanchGame implements Game {
   update(deltaTime: number): void {
     // Update player
     this.player.update(deltaTime);
+
+    // Update army of chickens
+    for (const chicken of this.army) {
+      chicken.update(deltaTime);
+    }
   }
 
   onResize(width: number, height: number): void {
@@ -112,6 +178,12 @@ export class RanchGame implements Game {
 
   dispose(): void {
     this.player.dispose();
+
+    // Dispose army of chickens
+    for (const chicken of this.army) {
+      chicken.dispose();
+    }
+    this.army = [];
 
     if (this.livesUI) {
       document.body.removeChild(this.livesUI);
