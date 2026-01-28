@@ -602,40 +602,166 @@ export class RanchGame implements Game {
   }
 
   private showWinMessage(): void {
-    // Create win message overlay
+    // Create win message overlay with consistent size and format
     const winOverlay = document.createElement('div');
     winOverlay.style.position = 'fixed';
-    winOverlay.style.top = '50%';
-    winOverlay.style.left = '50%';
-    winOverlay.style.transform = 'translate(-50%, -50%)';
-    winOverlay.style.backgroundColor = 'rgba(0, 0, 0, 0.9)';
-    winOverlay.style.padding = '40px 60px';
-    winOverlay.style.borderRadius = '20px';
-    winOverlay.style.color = '#fff';
-    winOverlay.style.fontSize = '32px';
-    winOverlay.style.fontWeight = 'bold';
-    winOverlay.style.textAlign = 'center';
+    winOverlay.style.top = '0';
+    winOverlay.style.left = '0';
+    winOverlay.style.width = '100%';
+    winOverlay.style.height = '100%';
+    winOverlay.style.backgroundColor = 'rgba(0, 0, 0, 0.95)';
+    winOverlay.style.display = 'flex';
+    winOverlay.style.flexDirection = 'column';
+    winOverlay.style.justifyContent = 'center';
+    winOverlay.style.alignItems = 'center';
     winOverlay.style.zIndex = '2000';
-    winOverlay.style.boxShadow = '0 0 30px rgba(255, 215, 0, 0.5)';
-    winOverlay.style.border = '3px solid #ffd700';
+    winOverlay.style.color = '#fff';
+    winOverlay.style.fontFamily = 'Arial, sans-serif';
 
-    let message = `🎉 ¡Victoria! 🎉\n\nHas atrapado todos los pollos!\n\n`;
-    
+    // Create content container with fixed size
+    const contentContainer = document.createElement('div');
+    contentContainer.style.maxWidth = '700px';
+    contentContainer.style.padding = '40px';
+    contentContainer.style.textAlign = 'center';
+    contentContainer.style.backgroundColor = 'rgba(0, 0, 0, 0.9)';
+    contentContainer.style.borderRadius = '20px';
+    contentContainer.style.border = '3px solid #ffd700';
+    contentContainer.style.boxShadow = '0 0 30px rgba(255, 215, 0, 0.5)';
+
+    // Congratulations title
+    const title = document.createElement('h1');
+    title.textContent = '🎉 ¡Victoria! 🎉';
+    title.style.fontSize = '48px';
+    title.style.marginBottom = '10px';
+    title.style.color = '#ffd700';
+    title.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
+    contentContainer.appendChild(title);
+
+    // Subtitle
+    const subtitle = document.createElement('h2');
+    subtitle.textContent = 'Has atrapado todos los pollos!';
+    subtitle.style.fontSize = '32px';
+    subtitle.style.marginBottom = '30px';
+    subtitle.style.color = '#fff';
+    subtitle.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
+    contentContainer.appendChild(subtitle);
+
     // Check for unlocks - Note: this.wins was just incremented in handleWin(), so it's the new count
+    let unlockedChicken: { emoji: string; name: string; description: string; type: string } | null = null;
+    
     if (this.wins === 1) {
-      message += `✨ ¡Desbloqueado: Pollitos Nucleares! ✨\nSe agregaron 8 pollitos nucleares al juego.`;
+      unlockedChicken = {
+        emoji: '☢️',
+        name: 'Pollitos Nucleares',
+        description: 'Aumentan el rasho láser en 10%',
+        type: 'nuclear'
+      };
     } else if (this.wins === 2) {
-      message += `✨ ¡Desbloqueado: Pollitos Zombies! ✨\nSe agregaron 8 pollitos zombies al juego.\nTe quitan una vida cuando los atrapas.`;
+      unlockedChicken = {
+        emoji: '🧟',
+        name: 'Pollitos Zombies',
+        description: 'Te quitan una vida cuando los atrapas',
+        type: 'zombie'
+      };
     } else if (this.wins === 3) {
-      message += `✨ ¡Desbloqueado: Pollitos Fritos! ✨\nSe agregaron 8 pollitos fritos al juego.\nTe hacen 10% más grande cuando los atrapas.`;
+      unlockedChicken = {
+        emoji: '🍗',
+        name: 'Pollitos Fritos',
+        description: 'Te hacen 10% más grande cuando los atrapas',
+        type: 'fried'
+      };
     } else if (this.wins === 4) {
-      message += `✨ ¡Desbloqueado: Pollitos Pelones! ✨\nSe agregaron 8 pollitos pelones al juego.\nTe tiran plumas que te hacen ver feo.`;
-    } else if (this.wins > 4) {
-      message += `Total de victorias: ${this.wins}`;
+      unlockedChicken = {
+        emoji: '🪶',
+        name: 'Pollitos Pelones',
+        description: 'Te tiran plumas que te hacen ver feo',
+        type: 'bald'
+      };
     }
 
-    winOverlay.textContent = message;
-    winOverlay.style.whiteSpace = 'pre-line';
+    // Show unlocked chicken information if there is one
+    if (unlockedChicken) {
+      // Unlock label
+      const unlockLabel = document.createElement('div');
+      unlockLabel.textContent = '✨ ¡Nuevo Pollito Desbloqueado! ✨';
+      unlockLabel.style.fontSize = '28px';
+      unlockLabel.style.marginBottom = '20px';
+      unlockLabel.style.color = '#ffd700';
+      unlockLabel.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
+      contentContainer.appendChild(unlockLabel);
+
+      // Create chicken description with preview image (same format as intro screen)
+      const chickenDiv = document.createElement('div');
+      chickenDiv.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
+      chickenDiv.style.padding = '15px 20px';
+      chickenDiv.style.borderRadius = '10px';
+      chickenDiv.style.border = '2px solid rgba(255, 255, 255, 0.2)';
+      chickenDiv.style.display = 'flex';
+      chickenDiv.style.alignItems = 'center';
+      chickenDiv.style.gap = '15px';
+      chickenDiv.style.marginBottom = '20px';
+
+      // Create preview image container
+      const previewContainer = document.createElement('div');
+      previewContainer.style.flexShrink = '0';
+      previewContainer.style.width = '100px';
+      previewContainer.style.height = '100px';
+      previewContainer.style.display = 'flex';
+      previewContainer.style.alignItems = 'center';
+      previewContainer.style.justifyContent = 'center';
+      previewContainer.style.backgroundColor = 'rgba(0, 0, 0, 0.3)';
+      previewContainer.style.borderRadius = '8px';
+      previewContainer.style.border = '2px solid rgba(255, 255, 255, 0.2)';
+
+      // Create preview canvas with error handling
+      try {
+        const previewCanvas = this.createChickenPreview(unlockedChicken.type);
+        previewCanvas.style.width = '100%';
+        previewCanvas.style.height = '100%';
+        previewCanvas.style.objectFit = 'contain';
+        previewContainer.appendChild(previewCanvas);
+      } catch (error) {
+        console.error(`[RanchGame] Error creating preview for ${unlockedChicken.type}:`, error);
+        // Add fallback emoji or placeholder
+        const fallback = document.createElement('div');
+        fallback.textContent = unlockedChicken.emoji;
+        fallback.style.fontSize = '48px';
+        previewContainer.appendChild(fallback);
+      }
+      chickenDiv.appendChild(previewContainer);
+
+      // Create text container
+      const textContainer = document.createElement('div');
+      textContainer.style.flex = '1';
+      textContainer.style.textAlign = 'left';
+
+      const nameDiv = document.createElement('div');
+      nameDiv.style.fontSize = '24px';
+      nameDiv.style.fontWeight = 'bold';
+      nameDiv.style.marginBottom = '8px';
+      nameDiv.style.color = '#ffd700';
+      nameDiv.textContent = `${unlockedChicken.emoji} ${unlockedChicken.name}`;
+      textContainer.appendChild(nameDiv);
+
+      const descriptionDiv = document.createElement('div');
+      descriptionDiv.style.fontSize = '18px';
+      descriptionDiv.style.color = '#fff';
+      descriptionDiv.textContent = `Poder: ${unlockedChicken.description}`;
+      textContainer.appendChild(descriptionDiv);
+
+      chickenDiv.appendChild(textContainer);
+      contentContainer.appendChild(chickenDiv);
+    } else if (this.wins > 4) {
+      // Show total wins for levels beyond 4
+      const winsLabel = document.createElement('div');
+      winsLabel.textContent = `Total de victorias: ${this.wins}`;
+      winsLabel.style.fontSize = '24px';
+      winsLabel.style.marginTop = '20px';
+      winsLabel.style.color = '#ffd700';
+      contentContainer.appendChild(winsLabel);
+    }
+
+    winOverlay.appendChild(contentContainer);
     document.body.appendChild(winOverlay);
 
     // Remove overlay after 3 seconds
