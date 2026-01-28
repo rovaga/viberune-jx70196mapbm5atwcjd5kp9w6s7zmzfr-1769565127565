@@ -267,6 +267,42 @@ export class RanchGame implements Game {
     }
   }
 
+  private checkArmyChickenRecruitment(): void {
+    const beamArea = this.player.getLightBeamArea();
+    const playerPosition = this.player.getPosition();
+    
+    // Check each army chicken
+    for (const chicken of this.army) {
+      const chickenPos = chicken.getMesh().position;
+      
+      // Calculate distance from chicken to beam center
+      const dx = chickenPos.x - beamArea.center.x;
+      const dz = chickenPos.z - beamArea.center.z;
+      const distance = Math.sqrt(dx * dx + dz * dz);
+      
+      // Check if chicken is within the beam radius
+      if (distance <= beamArea.radius) {
+        // Recruit the chicken to follow the giant chicken
+        if (!chicken.getIsFollowing()) {
+          chicken.startFollowing(playerPosition);
+          console.log(`[RanchGame] Recruited army chicken to follow!`);
+        } else {
+          // Update follow target to current player position
+          chicken.updateFollowTarget(playerPosition);
+        }
+      } else {
+        // If chicken is outside beam and was following, stop following
+        if (chicken.getIsFollowing()) {
+          // Only stop following if they're far enough away (to prevent flickering)
+          if (distance > beamArea.radius * 1.5) {
+            chicken.stopFollowing();
+            console.log(`[RanchGame] Army chicken stopped following`);
+          }
+        }
+      }
+    }
+  }
+
   update(deltaTime: number): void {
     // Update player
     this.player.update(deltaTime);
@@ -283,6 +319,9 @@ export class RanchGame implements Game {
 
     // Check for chicken collection
     this.checkChickenCollection();
+
+    // Check for army chicken recruitment (el pollo gigante debe comandar)
+    this.checkArmyChickenRecruitment();
   }
 
   onResize(width: number, height: number): void {

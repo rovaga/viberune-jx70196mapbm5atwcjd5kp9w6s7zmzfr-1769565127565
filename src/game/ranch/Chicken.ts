@@ -22,6 +22,8 @@ export class Chicken {
   protected position: THREE.Vector3;
   protected wanderDirection: number = 0;
   protected wanderTimer: number = 0;
+  protected isFollowing: boolean = false;
+  protected followTarget: THREE.Vector3 | null = null;
 
   constructor(engine: Engine, config: ChickenConfig) {
     this.engine = engine;
@@ -104,26 +106,41 @@ export class Chicken {
   }
 
   update(deltaTime: number): void {
-    // Wander behavior (faster, more erratic than cows)
-    this.wanderTimer += deltaTime;
-    
-    if (this.wanderTimer > 1 + Math.random() * 2) {
-      // Change direction randomly (chickens are more erratic)
-      this.wanderDirection = Math.random() * Math.PI * 2;
-      this.wanderTimer = 0;
-    }
+    if (this.isFollowing && this.followTarget) {
+      // Follow behavior: move towards the target
+      const dx = this.followTarget.x - this.position.x;
+      const dz = this.followTarget.z - this.position.z;
+      const distance = Math.sqrt(dx * dx + dz * dz);
+      
+      if (distance > 0.1) {
+        // Move towards target
+        const speed = 0.02; // Slightly faster when following
+        this.wanderDirection = Math.atan2(dx, dz);
+        this.position.x += Math.sin(this.wanderDirection) * speed;
+        this.position.z += Math.cos(this.wanderDirection) * speed;
+      }
+    } else {
+      // Wander behavior (faster, more erratic than cows)
+      this.wanderTimer += deltaTime;
+      
+      if (this.wanderTimer > 1 + Math.random() * 2) {
+        // Change direction randomly (chickens are more erratic)
+        this.wanderDirection = Math.random() * Math.PI * 2;
+        this.wanderTimer = 0;
+      }
 
-    // Move in wander direction
-    const speed = 0.015;
-    this.position.x += Math.sin(this.wanderDirection) * speed;
-    this.position.z += Math.cos(this.wanderDirection) * speed;
+      // Move in wander direction
+      const speed = 0.015;
+      this.position.x += Math.sin(this.wanderDirection) * speed;
+      this.position.z += Math.cos(this.wanderDirection) * speed;
 
-    // Keep within bounds
-    const maxDistance = 80;
-    const distanceFromOrigin = Math.sqrt(this.position.x ** 2 + this.position.z ** 2);
-    if (distanceFromOrigin > maxDistance) {
-      // Turn back towards center
-      this.wanderDirection = Math.atan2(-this.position.x, -this.position.z);
+      // Keep within bounds
+      const maxDistance = 80;
+      const distanceFromOrigin = Math.sqrt(this.position.x ** 2 + this.position.z ** 2);
+      if (distanceFromOrigin > maxDistance) {
+        // Turn back towards center
+        this.wanderDirection = Math.atan2(-this.position.x, -this.position.z);
+      }
     }
 
     // Update mesh position (keep y at 0.075 so feet touch ground)
@@ -163,5 +180,37 @@ export class Chicken {
 
   getMesh(): THREE.Group {
     return this.mesh;
+  }
+
+  /**
+   * Start following a target position
+   */
+  startFollowing(target: THREE.Vector3): void {
+    this.isFollowing = true;
+    this.followTarget = target.clone();
+  }
+
+  /**
+   * Stop following and return to wandering
+   */
+  stopFollowing(): void {
+    this.isFollowing = false;
+    this.followTarget = null;
+  }
+
+  /**
+   * Update the follow target position
+   */
+  updateFollowTarget(target: THREE.Vector3): void {
+    if (this.isFollowing) {
+      this.followTarget = target.clone();
+    }
+  }
+
+  /**
+   * Check if this chicken is currently following
+   */
+  getIsFollowing(): boolean {
+    return this.isFollowing;
   }
 }
