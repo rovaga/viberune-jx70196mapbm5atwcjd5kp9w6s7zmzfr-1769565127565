@@ -12,25 +12,22 @@ import { MilitaryChicken } from './MilitaryChicken';
 import { DoctorChicken } from './DoctorChicken';
 import { NuclearChicken } from './NuclearChicken';
 import { ZombieChicken } from './ZombieChicken';
-import { Chicken } from './Chicken';
+import { Chicken } from './Chicken'; // Base class for pollitos (military, doctor, nuclear, zombie)
 
 export class RanchGame implements Game {
   private engine: Engine;
-  private player: GiantChickenPlayer;
+  private player: GiantChickenPlayer; // El pollo (gigante) - el personaje jugable
   private livesUI: HTMLElement | null = null;
   private collectedChickensUI: HTMLElement | null = null;
-  private army: Chicken[] = [];
-  private collectibleChickens: Chicken[] = [];
+  private army: Chicken[] = []; // Los pollitos (militares, doctores, nucleares, zombies)
   
-  // Track collections per chicken type
-  private collectedRegular: number = 0;
+  // Track collections per pollito type
   private collectedMilitary: number = 0;
   private collectedDoctor: number = 0;
   private collectedNuclear: number = 0;
   private collectedZombie: number = 0;
   
   // Store initial counts for progress bars
-  private initialRegular: number = 0;
   private initialMilitary: number = 0;
   private initialDoctor: number = 0;
   private initialNuclear: number = 0;
@@ -49,14 +46,11 @@ export class RanchGame implements Game {
     this.engine.camera.position.set(0, 5, 10);
     this.engine.camera.lookAt(0, 0, 0);
 
-    // Create player (giant chicken)
+    // Create player (el pollo gigante - el personaje jugable)
     this.player = new GiantChickenPlayer(engine);
 
-    // Create army of chickens
+    // Create army of pollitos (militares, doctores, nucleares, zombies)
     this.createChickenArmy();
-
-    // Create collectible chickens
-    this.createCollectibleChickens();
 
     // Setup UI for lives
     this.setupLivesUI();
@@ -68,7 +62,7 @@ export class RanchGame implements Game {
   }
 
   private createChickenArmy(): void {
-    // Spawn military chickens
+    // Spawn pollitos militares
     for (let i = 0; i < 5; i++) {
       const angle = (i / 5) * Math.PI * 2;
       const radius = 5 + Math.random() * 3;
@@ -81,7 +75,7 @@ export class RanchGame implements Game {
     }
     this.initialMilitary = 5;
 
-    // Spawn doctor chickens
+    // Spawn pollitos doctores
     for (let i = 0; i < 5; i++) {
       const angle = (i / 5) * Math.PI * 2 + Math.PI / 4;
       const radius = 8 + Math.random() * 3;
@@ -94,7 +88,7 @@ export class RanchGame implements Game {
     }
     this.initialDoctor = 5;
 
-    // Spawn nuclear chickens
+    // Spawn pollitos nucleares
     for (let i = 0; i < 5; i++) {
       const angle = (i / 5) * Math.PI * 2 + Math.PI / 2;
       const radius = 11 + Math.random() * 3;
@@ -107,7 +101,7 @@ export class RanchGame implements Game {
     }
     this.initialNuclear = 5;
 
-    // Spawn zombie chickens
+    // Spawn pollitos zombies
     for (let i = 0; i < 5; i++) {
       const angle = (i / 5) * Math.PI * 2 + (3 * Math.PI / 4);
       const radius = 14 + Math.random() * 3;
@@ -120,24 +114,7 @@ export class RanchGame implements Game {
     }
     this.initialZombie = 5;
 
-    console.log(`[RanchGame] Created army of ${this.army.length} chickens`);
-  }
-
-  private createCollectibleChickens(): void {
-    // Spawn regular chickens that can be collected
-    for (let i = 0; i < 20; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const radius = 5 + Math.random() * 30;
-      const position = new THREE.Vector3(
-        Math.cos(angle) * radius,
-        0,
-        Math.sin(angle) * radius
-      );
-      this.collectibleChickens.push(new Chicken(this.engine, { position }));
-    }
-    this.initialRegular = 20;
-
-    console.log(`[RanchGame] Created ${this.collectibleChickens.length} collectible chickens`);
+    console.log(`[RanchGame] Created army of ${this.army.length} pollitos`);
   }
 
   private setupDesertLighting(): void {
@@ -281,21 +258,18 @@ export class RanchGame implements Game {
         return barContainer;
       };
       
-      // Create progress bars for each chicken type
+      // Create progress bars for each pollito type
       this.collectedChickensUI.appendChild(
-        createProgressBar('Pollitos', this.collectedRegular, this.initialRegular, '🐥', '#4CAF50')
+        createProgressBar('Pollitos Militares', this.collectedMilitary, this.initialMilitary, '🪖', '#2d5016')
       );
       this.collectedChickensUI.appendChild(
-        createProgressBar('Militares', this.collectedMilitary, this.initialMilitary, '🪖', '#2d5016')
+        createProgressBar('Pollitos Doctores', this.collectedDoctor, this.initialDoctor, '👨‍⚕️', '#e0e0e0')
       );
       this.collectedChickensUI.appendChild(
-        createProgressBar('Doctores', this.collectedDoctor, this.initialDoctor, '👨‍⚕️', '#e0e0e0')
+        createProgressBar('Pollitos Nucleares', this.collectedNuclear, this.initialNuclear, '☢️', '#00ff00')
       );
       this.collectedChickensUI.appendChild(
-        createProgressBar('Nucleares', this.collectedNuclear, this.initialNuclear, '☢️', '#00ff00')
-      );
-      this.collectedChickensUI.appendChild(
-        createProgressBar('Zombies', this.collectedZombie, this.initialZombie, '🧟', '#5a5a3a')
+        createProgressBar('Pollitos Zombies', this.collectedZombie, this.initialZombie, '🧟', '#5a5a3a')
       );
     }
   }
@@ -304,86 +278,61 @@ export class RanchGame implements Game {
     const beamArea = this.player.getLightBeamArea();
     let totalCollected = 0;
     
-    // Check each collectible chicken (regular chickens)
-    for (let i = this.collectibleChickens.length - 1; i >= 0; i--) {
-      const chicken = this.collectibleChickens[i];
-      const chickenPos = chicken.getMesh().position;
-      
-      // Calculate distance from chicken to beam center
-      const dx = chickenPos.x - beamArea.center.x;
-      const dz = chickenPos.z - beamArea.center.z;
-      const distance = Math.sqrt(dx * dx + dz * dz);
-      
-      // Check if chicken is within the beam radius
-      if (distance <= beamArea.radius) {
-        // Collect the chicken
-        chicken.dispose();
-        this.collectibleChickens.splice(i, 1);
-        this.collectedRegular++;
-        totalCollected++;
-        console.log(`[RanchGame] Collected regular chicken! Total regular: ${this.collectedRegular}`);
-      }
-    }
-    
-    // Check each army chicken (military, doctor, nuclear, zombie)
+    // Check each pollito in the army (militares, doctores, nucleares, zombies)
     for (let i = this.army.length - 1; i >= 0; i--) {
-      const chicken = this.army[i];
-      const chickenPos = chicken.getMesh().position;
+      const pollito = this.army[i];
+      const pollitoPos = pollito.getMesh().position;
       
-      // Calculate distance from chicken to beam center
-      const dx = chickenPos.x - beamArea.center.x;
-      const dz = chickenPos.z - beamArea.center.z;
+      // Calculate distance from pollito to beam center
+      const dx = pollitoPos.x - beamArea.center.x;
+      const dz = pollitoPos.z - beamArea.center.z;
       const distance = Math.sqrt(dx * dx + dz * dz);
       
-      // Check if chicken is within the beam radius
+      // Check if pollito is within the beam radius
       if (distance <= beamArea.radius) {
-        // Determine chicken type and update appropriate counter
-        if (chicken instanceof MilitaryChicken) {
+        // Determine pollito type and update appropriate counter
+        if (pollito instanceof MilitaryChicken) {
           this.collectedMilitary++;
-          console.log(`[RanchGame] Collected military chicken! Total military: ${this.collectedMilitary}`);
-        } else if (chicken instanceof DoctorChicken) {
+          console.log(`[RanchGame] Collected pollito militar! Total militares: ${this.collectedMilitary}`);
+        } else if (pollito instanceof DoctorChicken) {
           this.collectedDoctor++;
-          console.log(`[RanchGame] Collected doctor chicken! Total doctor: ${this.collectedDoctor}`);
-        } else if (chicken instanceof NuclearChicken) {
+          console.log(`[RanchGame] Collected pollito doctor! Total doctores: ${this.collectedDoctor}`);
+        } else if (pollito instanceof NuclearChicken) {
           this.collectedNuclear++;
-          console.log(`[RanchGame] Collected nuclear chicken! Total nuclear: ${this.collectedNuclear}`);
-        } else if (chicken instanceof ZombieChicken) {
+          console.log(`[RanchGame] Collected pollito nuclear! Total nucleares: ${this.collectedNuclear}`);
+        } else if (pollito instanceof ZombieChicken) {
           this.collectedZombie++;
-          console.log(`[RanchGame] Collected zombie chicken! Total zombie: ${this.collectedZombie}`);
+          console.log(`[RanchGame] Collected pollito zombie! Total zombies: ${this.collectedZombie}`);
         }
         
-        // Collect the chicken
-        chicken.dispose();
+        // Collect the pollito
+        pollito.dispose();
         this.army.splice(i, 1);
         totalCollected++;
       }
     }
     
-    // Update UI and player growth if any chickens were collected
+    // Update UI and player growth if any pollitos were collected
     if (totalCollected > 0) {
       this.updateCollectedChickensUI();
-      const totalChickensCollected = this.collectedRegular + this.collectedMilitary + 
-                                     this.collectedDoctor + this.collectedNuclear + 
+      const totalPollitosCollected = this.collectedMilitary + 
+                                     this.collectedDoctor + 
+                                     this.collectedNuclear + 
                                      this.collectedZombie;
-      this.player.grow(totalChickensCollected);
+      this.player.grow(totalPollitosCollected);
     }
   }
 
   update(deltaTime: number): void {
-    // Update player
+    // Update el pollo (el personaje jugable)
     this.player.update(deltaTime);
 
-    // Update army of chickens
-    for (const chicken of this.army) {
-      chicken.update(deltaTime);
+    // Update pollitos (militares, doctores, nucleares, zombies)
+    for (const pollito of this.army) {
+      pollito.update(deltaTime);
     }
 
-    // Update collectible chickens
-    for (const chicken of this.collectibleChickens) {
-      chicken.update(deltaTime);
-    }
-
-    // Check for chicken collection
+    // Check for pollito collection
     this.checkChickenCollection();
   }
 
@@ -394,17 +343,11 @@ export class RanchGame implements Game {
   dispose(): void {
     this.player.dispose();
 
-    // Dispose army of chickens
-    for (const chicken of this.army) {
-      chicken.dispose();
+    // Dispose pollitos (militares, doctores, nucleares, zombies)
+    for (const pollito of this.army) {
+      pollito.dispose();
     }
     this.army = [];
-
-    // Dispose collectible chickens
-    for (const chicken of this.collectibleChickens) {
-      chicken.dispose();
-    }
-    this.collectibleChickens = [];
 
     if (this.livesUI) {
       document.body.removeChild(this.livesUI);

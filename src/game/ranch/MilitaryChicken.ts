@@ -1,7 +1,7 @@
 /**
  * AI-EDITABLE: Military Chicken Component
  *
- * A chicken with military gear: helmet, uniform, and weapon.
+ * Un pollito militar con equipo militar: casco, uniforme y arma.
  */
 
 import * as THREE from 'three';

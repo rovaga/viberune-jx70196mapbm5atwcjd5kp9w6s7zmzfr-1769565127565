@@ -1,7 +1,7 @@
 /**
  * AI-EDITABLE: Nuclear Chicken Component
  *
- * A chicken with nuclear/radioactive effects: glowing green, radiation particles.
+ * Un pollito nuclear con efectos nucleares/radiactivos: brillo verde, partículas de radiación.
  */
 
 import * as THREE from 'three';

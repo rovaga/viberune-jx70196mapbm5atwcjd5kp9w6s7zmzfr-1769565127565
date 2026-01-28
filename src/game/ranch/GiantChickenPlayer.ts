@@ -1,8 +1,8 @@
 /**
  * AI-EDITABLE: Giant Chicken Player Controller
  *
- * This file contains the giant chicken character logic including movement,
- * camera controls, jumping, and lives system.
+ * Este archivo contiene la lógica del pollo gigante (el pollo) - el personaje jugable.
+ * Incluye movimiento, controles de cámara, saltos y sistema de vidas.
  */
 
 import * as THREE from 'three';

@@ -1,7 +1,8 @@
 /**
  * AI-EDITABLE: Chicken Component
  *
- * Chickens that roam around the desert ranch.
+ * Clase base para los pollitos (militares, doctores, nucleares, zombies).
+ * Esta clase base no se instancia directamente - solo se usan las clases especializadas.
  */
 
 import * as THREE from 'three';

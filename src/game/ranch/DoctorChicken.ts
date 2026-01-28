@@ -1,7 +1,7 @@
 /**
  * AI-EDITABLE: Doctor Chicken Component
  *
- * A chicken with medical gear: white coat, stethoscope, and medical hat.
+ * Un pollito doctor con equipo médico: bata blanca, estetoscopio y gorro médico.
  */
 
 import * as THREE from 'three';

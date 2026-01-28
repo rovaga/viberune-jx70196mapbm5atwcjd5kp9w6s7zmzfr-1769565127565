@@ -1,7 +1,7 @@
 /**
  * AI-EDITABLE: Zombie Chicken Component
  *
- * A decayed zombie chicken with tattered appearance and greenish color.
+ * Un pollito zombie con apariencia descompuesta y color verdoso.
  */
 
 import * as THREE from 'three';
