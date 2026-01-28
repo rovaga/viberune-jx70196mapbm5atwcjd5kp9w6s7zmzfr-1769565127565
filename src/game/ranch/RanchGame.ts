@@ -39,7 +39,7 @@ export class RanchGame implements Game {
   private initialFreeRange: number = 0;
 
   // Track previous lives to detect when they reach 0
-  private previousLives: number = 2;
+  private previousLives: number = 3;
 
   constructor(engine: Engine) {
     this.engine = engine;
@@ -92,8 +92,8 @@ export class RanchGame implements Game {
     this.initialMilitary = 8;
 
     // Spawn pollitos doctores
-    for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2 + Math.PI / 4;
+    for (let i = 0; i < 10; i++) {
+      const angle = (i / 10) * Math.PI * 2 + Math.PI / 4;
       const radius = 8 + Math.random() * 3;
       const position = new THREE.Vector3(
         Math.cos(angle) * radius,
@@ -102,7 +102,7 @@ export class RanchGame implements Game {
       );
       this.army.push(new DoctorChicken(this.engine, { position, getPlayerPosition }));
     }
-    this.initialDoctor = 8;
+    this.initialDoctor = 10;
 
     // Spawn pollitos nucleares
     for (let i = 0; i < 8; i++) {
@@ -171,8 +171,8 @@ export class RanchGame implements Game {
     // Reset player multipliers
     this.player.resetMultipliers();
 
-    // Give player 2 lives again
-    this.player.setLives(2);
+    // Give player 3 lives again
+    this.player.setLives(3);
 
     // Respawn all chicks
     this.createChickenArmy();
