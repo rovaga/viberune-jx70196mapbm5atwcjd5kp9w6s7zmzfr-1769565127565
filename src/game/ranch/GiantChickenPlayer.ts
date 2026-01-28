@@ -31,12 +31,17 @@ export class GiantChickenPlayer {
   private rotation: number = 0;
   private onGround: boolean = false;
   private lives: number = 3;
+  private baseScale: number = 1.0; // Base scale for growth calculations
+  private currentScale: number = 1.0; // Current scale of the chicken
 
   // Player settings (giant chicken is bigger, so adjust accordingly)
   private readonly speed = 0.12;
   private readonly jumpForce = 0.4;
   private readonly gravity = -0.015;
-  private readonly groundY = 1.5; // Giant chicken height when on ground (feet at y=0)
+  private baseGroundY = 1.5; // Base ground Y position
+  private get groundY(): number {
+    return this.baseGroundY * this.currentScale;
+  }
 
   // Camera settings (adjusted for giant chicken)
   private cameraDistance = 12;
@@ -373,7 +378,7 @@ export class GiantChickenPlayer {
   getLightBeamArea(): { center: THREE.Vector3; radius: number } {
     return {
       center: new THREE.Vector3(this.position.x, 0, this.position.z),
-      radius: 2.0, // Radius of the light beam on the ground
+      radius: 2.0 * this.currentScale, // Radius scales with chicken size
     };
   }
 
@@ -595,11 +600,38 @@ export class GiantChickenPlayer {
   }
 
   getRadius(): number {
-    return 0.9; // Larger radius for giant chicken
+    return 0.9 * this.currentScale; // Radius scales with chicken size
   }
 
   getLives(): number {
     return this.lives;
+  }
+
+  /**
+   * Grow the giant chicken based on the number of chickens collected
+   * Each chicken increases size by a small amount
+   */
+  grow(totalChickensCollected: number): void {
+    // Calculate new scale: base scale + growth per chicken
+    // Each chicken adds 0.02 to the scale (so 10 chickens = 20% larger)
+    const growthFactor = 0.02;
+    const newScale = this.baseScale + (totalChickensCollected * growthFactor);
+    
+    // Cap maximum growth at 3x the original size
+    const maxScale = 3.0;
+    this.currentScale = Math.min(newScale, maxScale);
+    
+    // Apply scale to the entire mesh
+    this.mesh.scale.set(this.currentScale, this.currentScale, this.currentScale);
+    
+    // Adjust camera distance based on scale
+    this.cameraDistance = 12 * this.currentScale;
+    this.cameraHeight = 6 * this.currentScale;
+    
+    // Update position to keep feet on ground
+    this.position.y = this.groundY;
+    
+    console.log(`[GiantChickenPlayer] Grew to scale ${this.currentScale.toFixed(2)} (${totalChickensCollected} chickens collected)`);
   }
 
   getMesh(): THREE.Group {

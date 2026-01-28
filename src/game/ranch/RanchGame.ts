@@ -21,7 +21,20 @@ export class RanchGame implements Game {
   private collectedChickensUI: HTMLElement | null = null;
   private army: Chicken[] = [];
   private collectibleChickens: Chicken[] = [];
-  private collectedChickens: number = 0;
+  
+  // Track collections per chicken type
+  private collectedRegular: number = 0;
+  private collectedMilitary: number = 0;
+  private collectedDoctor: number = 0;
+  private collectedNuclear: number = 0;
+  private collectedZombie: number = 0;
+  
+  // Store initial counts for progress bars
+  private initialRegular: number = 0;
+  private initialMilitary: number = 0;
+  private initialDoctor: number = 0;
+  private initialNuclear: number = 0;
+  private initialZombie: number = 0;
 
   constructor(engine: Engine) {
     this.engine = engine;
@@ -66,6 +79,7 @@ export class RanchGame implements Game {
       );
       this.army.push(new MilitaryChicken(this.engine, { position }));
     }
+    this.initialMilitary = 5;
 
     // Spawn doctor chickens
     for (let i = 0; i < 5; i++) {
@@ -78,6 +92,7 @@ export class RanchGame implements Game {
       );
       this.army.push(new DoctorChicken(this.engine, { position }));
     }
+    this.initialDoctor = 5;
 
     // Spawn nuclear chickens
     for (let i = 0; i < 5; i++) {
@@ -90,6 +105,7 @@ export class RanchGame implements Game {
       );
       this.army.push(new NuclearChicken(this.engine, { position }));
     }
+    this.initialNuclear = 5;
 
     // Spawn zombie chickens
     for (let i = 0; i < 5; i++) {
@@ -102,6 +118,7 @@ export class RanchGame implements Game {
       );
       this.army.push(new ZombieChicken(this.engine, { position }));
     }
+    this.initialZombie = 5;
 
     console.log(`[RanchGame] Created army of ${this.army.length} chickens`);
   }
@@ -118,6 +135,7 @@ export class RanchGame implements Game {
       );
       this.collectibleChickens.push(new Chicken(this.engine, { position }));
     }
+    this.initialRegular = 20;
 
     console.log(`[RanchGame] Created ${this.collectibleChickens.length} collectible chickens`);
   }
@@ -188,7 +206,7 @@ export class RanchGame implements Game {
   }
 
   private setupCollectedChickensUI(): void {
-    // Create collected chickens display bar
+    // Create collected chickens display container
     this.collectedChickensUI = document.createElement('div');
     this.collectedChickensUI.id = 'collected-chickens-ui';
     this.collectedChickensUI.style.position = 'fixed';
@@ -199,52 +217,94 @@ export class RanchGame implements Game {
     this.collectedChickensUI.style.padding = '15px 30px';
     this.collectedChickensUI.style.borderRadius = '10px';
     this.collectedChickensUI.style.color = '#fff';
-    this.collectedChickensUI.style.fontSize = '20px';
+    this.collectedChickensUI.style.fontSize = '16px';
     this.collectedChickensUI.style.fontWeight = 'bold';
     this.collectedChickensUI.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
     this.collectedChickensUI.style.zIndex = '1000';
     this.collectedChickensUI.style.display = 'flex';
-    this.collectedChickensUI.style.alignItems = 'center';
+    this.collectedChickensUI.style.flexDirection = 'column';
     this.collectedChickensUI.style.gap = '10px';
+    this.collectedChickensUI.style.minWidth = '300px';
     document.body.appendChild(this.collectedChickensUI);
     this.updateCollectedChickensUI();
   }
 
   private updateCollectedChickensUI(): void {
     if (this.collectedChickensUI) {
-      // Create visual bar with chicken icons
-      const barContent = document.createElement('div');
-      barContent.style.display = 'flex';
-      barContent.style.alignItems = 'center';
-      barContent.style.gap = '5px';
-      
-      const label = document.createElement('span');
-      label.textContent = '🐥 Pollitos:';
-      barContent.appendChild(label);
-      
-      // Show collected chickens as icons
-      for (let i = 0; i < this.collectedChickens; i++) {
-        const icon = document.createElement('span');
-        icon.textContent = '🐥';
-        icon.style.fontSize = '24px';
-        barContent.appendChild(icon);
-      }
-      
-      // Show count
-      const count = document.createElement('span');
-      count.textContent = `${this.collectedChickens}`;
-      count.style.marginLeft = '10px';
-      barContent.appendChild(count);
-      
       this.collectedChickensUI.innerHTML = '';
-      this.collectedChickensUI.appendChild(barContent);
+      
+      // Helper function to create a progress bar for each chicken type
+      const createProgressBar = (
+        label: string,
+        collected: number,
+        total: number,
+        emoji: string,
+        color: string
+      ): HTMLElement => {
+        const barContainer = document.createElement('div');
+        barContainer.style.display = 'flex';
+        barContainer.style.alignItems = 'center';
+        barContainer.style.gap = '10px';
+        barContainer.style.width = '100%';
+        
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = `${emoji} ${label}:`;
+        labelSpan.style.minWidth = '120px';
+        labelSpan.style.fontSize = '14px';
+        barContainer.appendChild(labelSpan);
+        
+        const progressContainer = document.createElement('div');
+        progressContainer.style.flex = '1';
+        progressContainer.style.height = '20px';
+        progressContainer.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
+        progressContainer.style.borderRadius = '10px';
+        progressContainer.style.overflow = 'hidden';
+        progressContainer.style.position = 'relative';
+        
+        const progressBar = document.createElement('div');
+        const percentage = total > 0 ? (collected / total) * 100 : 0;
+        progressBar.style.width = `${percentage}%`;
+        progressBar.style.height = '100%';
+        progressBar.style.backgroundColor = color;
+        progressBar.style.transition = 'width 0.3s ease';
+        progressContainer.appendChild(progressBar);
+        
+        const countSpan = document.createElement('span');
+        countSpan.textContent = `${collected}/${total}`;
+        countSpan.style.minWidth = '50px';
+        countSpan.style.textAlign = 'right';
+        countSpan.style.fontSize = '14px';
+        
+        barContainer.appendChild(progressContainer);
+        barContainer.appendChild(countSpan);
+        
+        return barContainer;
+      };
+      
+      // Create progress bars for each chicken type
+      this.collectedChickensUI.appendChild(
+        createProgressBar('Pollitos', this.collectedRegular, this.initialRegular, '🐥', '#4CAF50')
+      );
+      this.collectedChickensUI.appendChild(
+        createProgressBar('Militares', this.collectedMilitary, this.initialMilitary, '🪖', '#2d5016')
+      );
+      this.collectedChickensUI.appendChild(
+        createProgressBar('Doctores', this.collectedDoctor, this.initialDoctor, '👨‍⚕️', '#e0e0e0')
+      );
+      this.collectedChickensUI.appendChild(
+        createProgressBar('Nucleares', this.collectedNuclear, this.initialNuclear, '☢️', '#00ff00')
+      );
+      this.collectedChickensUI.appendChild(
+        createProgressBar('Zombies', this.collectedZombie, this.initialZombie, '🧟', '#5a5a3a')
+      );
     }
   }
 
   private checkChickenCollection(): void {
     const beamArea = this.player.getLightBeamArea();
+    let totalCollected = 0;
     
-    // Check each collectible chicken
+    // Check each collectible chicken (regular chickens)
     for (let i = this.collectibleChickens.length - 1; i >= 0; i--) {
       const chicken = this.collectibleChickens[i];
       const chickenPos = chicken.getMesh().position;
@@ -259,11 +319,53 @@ export class RanchGame implements Game {
         // Collect the chicken
         chicken.dispose();
         this.collectibleChickens.splice(i, 1);
-        this.collectedChickens++;
-        this.updateCollectedChickensUI();
-        
-        console.log(`[RanchGame] Collected chicken! Total: ${this.collectedChickens}`);
+        this.collectedRegular++;
+        totalCollected++;
+        console.log(`[RanchGame] Collected regular chicken! Total regular: ${this.collectedRegular}`);
       }
+    }
+    
+    // Check each army chicken (military, doctor, nuclear, zombie)
+    for (let i = this.army.length - 1; i >= 0; i--) {
+      const chicken = this.army[i];
+      const chickenPos = chicken.getMesh().position;
+      
+      // Calculate distance from chicken to beam center
+      const dx = chickenPos.x - beamArea.center.x;
+      const dz = chickenPos.z - beamArea.center.z;
+      const distance = Math.sqrt(dx * dx + dz * dz);
+      
+      // Check if chicken is within the beam radius
+      if (distance <= beamArea.radius) {
+        // Determine chicken type and update appropriate counter
+        if (chicken instanceof MilitaryChicken) {
+          this.collectedMilitary++;
+          console.log(`[RanchGame] Collected military chicken! Total military: ${this.collectedMilitary}`);
+        } else if (chicken instanceof DoctorChicken) {
+          this.collectedDoctor++;
+          console.log(`[RanchGame] Collected doctor chicken! Total doctor: ${this.collectedDoctor}`);
+        } else if (chicken instanceof NuclearChicken) {
+          this.collectedNuclear++;
+          console.log(`[RanchGame] Collected nuclear chicken! Total nuclear: ${this.collectedNuclear}`);
+        } else if (chicken instanceof ZombieChicken) {
+          this.collectedZombie++;
+          console.log(`[RanchGame] Collected zombie chicken! Total zombie: ${this.collectedZombie}`);
+        }
+        
+        // Collect the chicken
+        chicken.dispose();
+        this.army.splice(i, 1);
+        totalCollected++;
+      }
+    }
+    
+    // Update UI and player growth if any chickens were collected
+    if (totalCollected > 0) {
+      this.updateCollectedChickensUI();
+      const totalChickensCollected = this.collectedRegular + this.collectedMilitary + 
+                                     this.collectedDoctor + this.collectedNuclear + 
+                                     this.collectedZombie;
+      this.player.grow(totalChickensCollected);
     }
   }
 
