@@ -46,8 +46,11 @@ export class Engine {
       canvas: config.canvas,
       antialias: config.antialias ?? true,
     });
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(window.devicePixelRatio);
+    // Ensure valid dimensions (prevent white screen when not in fullscreen)
+    const width = Math.max(1, window.innerWidth || 800);
+    const height = Math.max(1, window.innerHeight || 600);
+    this.renderer.setSize(width, height);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); // Cap pixel ratio for performance
 
     if (config.enableShadows ?? true) {
       this.renderer.shadowMap.enabled = true;
@@ -71,8 +74,9 @@ export class Engine {
    * Handle window resize events.
    */
   private handleResize(): void {
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    // Ensure valid dimensions (prevent white screen when not in fullscreen)
+    const width = Math.max(1, window.innerWidth || 800);
+    const height = Math.max(1, window.innerHeight || 600);
 
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();

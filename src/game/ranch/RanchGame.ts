@@ -342,7 +342,7 @@ export class RanchGame implements Game {
     this.livesUI.id = 'lives-ui';
     this.livesUI.style.position = 'fixed';
     this.livesUI.style.top = '20px';
-    this.livesUI.style.left = '20px';
+    this.livesUI.style.right = '20px';
     this.livesUI.style.color = '#fff';
     this.livesUI.style.fontSize = '24px';
     this.livesUI.style.fontWeight = 'bold';
