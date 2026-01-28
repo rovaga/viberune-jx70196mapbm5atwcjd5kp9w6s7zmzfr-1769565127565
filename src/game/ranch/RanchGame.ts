@@ -41,6 +41,10 @@ export class RanchGame implements Game {
   // Track previous lives to detect when they reach 0
   private previousLives: number = 3;
 
+  // Win tracking
+  private wins: number = 0;
+  private hasWonThisRound: boolean = false;
+
   constructor(engine: Engine) {
     this.engine = engine;
 
@@ -68,6 +72,12 @@ export class RanchGame implements Game {
 
     // Initialize previous lives tracker
     this.previousLives = this.player.getLives();
+
+    // Load wins from localStorage
+    this.loadWins();
+
+    // Apply unlocked chicken bonuses
+    this.applyUnlockedBonuses();
 
     console.log('[RanchGame] Initialized');
   }
@@ -175,6 +185,13 @@ export class RanchGame implements Game {
 
     // Reset player multipliers
     this.player.resetMultipliers();
+
+    // Reset size bonus and reapply unlocked bonuses
+    this.player.resetSizeBonus();
+    this.applyUnlockedBonuses();
+
+    // Reset win flag for new round
+    this.hasWonThisRound = false;
 
     // Give player 3 lives again
     this.player.setLives(3);
@@ -407,6 +424,105 @@ export class RanchGame implements Game {
     }
   }
 
+  private checkWinCondition(): void {
+    // Check if all chickens have been collected
+    if (this.army.length === 0 && !this.hasWonThisRound) {
+      this.hasWonThisRound = true;
+      this.handleWin();
+    }
+  }
+
+  private handleWin(): void {
+    console.log('[RanchGame] All chickens collected! Game won!');
+    
+    // Increment wins
+    this.wins++;
+    this.saveWins();
+
+    // Show win message and unlock notification
+    this.showWinMessage();
+
+    // Respawn all chicks for next round (bonuses will be reapplied in respawnAllChicks)
+    setTimeout(() => {
+      this.respawnAllChicks();
+    }, 3000); // Wait 3 seconds before respawning
+  }
+
+  private showWinMessage(): void {
+    // Create win message overlay
+    const winOverlay = document.createElement('div');
+    winOverlay.style.position = 'fixed';
+    winOverlay.style.top = '50%';
+    winOverlay.style.left = '50%';
+    winOverlay.style.transform = 'translate(-50%, -50%)';
+    winOverlay.style.backgroundColor = 'rgba(0, 0, 0, 0.9)';
+    winOverlay.style.padding = '40px 60px';
+    winOverlay.style.borderRadius = '20px';
+    winOverlay.style.color = '#fff';
+    winOverlay.style.fontSize = '32px';
+    winOverlay.style.fontWeight = 'bold';
+    winOverlay.style.textAlign = 'center';
+    winOverlay.style.zIndex = '2000';
+    winOverlay.style.boxShadow = '0 0 30px rgba(255, 215, 0, 0.5)';
+    winOverlay.style.border = '3px solid #ffd700';
+
+    let message = `🎉 ¡Victoria! 🎉\n\nHas atrapado todos los pollos!\n\n`;
+    
+    // Check for unlocks
+    if (this.wins === 1) {
+      message += `✨ ¡Desbloqueado: Pollo Frito! ✨\nEl pollo ahora es 10% más grande.`;
+    } else if (this.wins === 2) {
+      message += `✨ ¡Desbloqueado: Pollo Nutriólogo! ✨\nEl pollo ahora es 20% más grande (10% adicional).`;
+    } else if (this.wins > 2) {
+      message += `Total de victorias: ${this.wins}`;
+    }
+
+    winOverlay.textContent = message;
+    winOverlay.style.whiteSpace = 'pre-line';
+    document.body.appendChild(winOverlay);
+
+    // Remove overlay after 3 seconds
+    setTimeout(() => {
+      if (winOverlay.parentNode) {
+        document.body.removeChild(winOverlay);
+      }
+    }, 3000);
+  }
+
+  private loadWins(): void {
+    try {
+      const savedWins = localStorage.getItem('ranchGame_wins');
+      if (savedWins) {
+        this.wins = parseInt(savedWins, 10) || 0;
+        console.log(`[RanchGame] Loaded ${this.wins} wins from localStorage`);
+      }
+    } catch (error) {
+      console.warn('[RanchGame] Failed to load wins from localStorage:', error);
+      this.wins = 0;
+    }
+  }
+
+  private saveWins(): void {
+    try {
+      localStorage.setItem('ranchGame_wins', this.wins.toString());
+      console.log(`[RanchGame] Saved ${this.wins} wins to localStorage`);
+    } catch (error) {
+      console.warn('[RanchGame] Failed to save wins to localStorage:', error);
+    }
+  }
+
+  private applyUnlockedBonuses(): void {
+    // Apply size bonuses based on wins
+    // Win 1: Pollo Frito - 10% larger
+    // Win 2: Pollo Nutriólogo - additional 10% larger (total 20%)
+    if (this.wins >= 1) {
+      this.player.applySizeBonus(0.1); // 10% larger for Pollo Frito
+    }
+    if (this.wins >= 2) {
+      this.player.applySizeBonus(0.1); // Additional 10% larger for Pollo Nutriólogo
+    }
+  }
+
   update(deltaTime: number): void {
     // Update el pollo (el personaje jugable)
     this.player.update(deltaTime);
@@ -435,6 +551,9 @@ export class RanchGame implements Game {
 
     // Check for pollito collection
     this.checkChickenCollection();
+
+    // Check for win condition (all chickens collected)
+    this.checkWinCondition();
   }
 
   private handleMilitaryChickenShooting(deltaTime: number): void {

@@ -34,6 +34,7 @@ export class GiantChickenPlayer {
   private lives: number = 3; // Player starts with 3 lives
   private baseScale: number = 1.0; // Base scale for growth calculations
   private currentScale: number = 1.0; // Current scale of the chicken
+  private sizeBonus: number = 0.0; // Size bonus from unlocked chickens (cumulative percentage)
 
   // Effect multipliers (modified by caught chickens)
   private speedMultiplier: number = 1.0; // Reduced by zombie chickens
@@ -328,6 +329,9 @@ export class GiantChickenPlayer {
 
     // Create flying saucer light beam effect
     this.createLightBeam();
+
+    // Initialize scale
+    this.updateScale();
 
     console.log('[GiantChickenPlayer] Created with enhanced details');
   }
@@ -643,6 +647,44 @@ export class GiantChickenPlayer {
     this.speedMultiplier = 1.0;
     this.beamRadiusMultiplier = 1.0;
     console.log('[GiantChickenPlayer] Multipliers reset to default');
+  }
+
+  /**
+   * Apply size bonus from unlocked chickens (e.g., Pollo Frito, Pollo Nutriólogo)
+   * @param bonusPercentage Percentage increase (e.g., 0.1 for 10%)
+   */
+  applySizeBonus(bonusPercentage: number): void {
+    this.sizeBonus += bonusPercentage;
+    this.updateScale();
+    console.log(`[GiantChickenPlayer] Applied size bonus: ${(bonusPercentage * 100).toFixed(0)}% (Total bonus: ${(this.sizeBonus * 100).toFixed(0)}%)`);
+  }
+
+  /**
+   * Reset size bonus (used when respawning)
+   */
+  resetSizeBonus(): void {
+    this.sizeBonus = 0.0;
+    this.updateScale();
+    console.log('[GiantChickenPlayer] Size bonus reset');
+  }
+
+  /**
+   * Update the scale based on base scale and size bonus
+   */
+  private updateScale(): void {
+    // Calculate total scale: base scale * (1 + size bonus)
+    const totalScale = this.baseScale * (1 + this.sizeBonus);
+    this.currentScale = totalScale;
+    
+    // Apply scale to the entire mesh
+    this.mesh.scale.set(this.currentScale, this.currentScale, this.currentScale);
+    
+    // Adjust camera distance based on scale
+    this.cameraDistance = 12 * this.currentScale;
+    this.cameraHeight = 6 * this.currentScale;
+    
+    // Update position to keep feet on ground
+    this.position.y = this.groundY;
   }
 
   /**
