@@ -81,23 +81,53 @@ export class MilitaryChicken extends Chicken {
       this.shootTimer = 0;
 
       // Calculate direction to player
-      const direction = new THREE.Vector3()
-        .subVectors(playerPosition, this.position)
-        .normalize();
+      const toPlayer = new THREE.Vector3()
+        .subVectors(playerPosition, this.position);
+      
+      const horizontalDistance = Math.sqrt(toPlayer.x * toPlayer.x + toPlayer.z * toPlayer.z);
+      const verticalDistance = toPlayer.y;
+      
+      // Calculate horizontal direction (normalized)
+      const horizontalDirection = new THREE.Vector3(
+        toPlayer.x / horizontalDistance || 0,
+        0,
+        toPlayer.z / horizontalDistance || 0
+      );
+      
+      // Calculate trajectory with proper arc
+      // Use a speed that ensures eggs can reach the target
+      const speed = 0.5; // Increased speed so eggs can reach the target
+      const gravity = 0.02; // Match Egg gravity
+      
+      // Calculate optimal launch angle for parabolic trajectory
+      // We want the egg to reach the target height at the target distance
+      // Using simplified physics: y = v0y*t - 0.5*g*t^2, x = v0x*t
+      // For a good arc, we'll use a launch angle that accounts for distance
+      const distanceFactor = Math.min(horizontalDistance / 10, 1.5); // Scale angle based on distance
+      const launchAngle = Math.PI / 4 + (distanceFactor - 1) * 0.2; // Between 45 and ~65 degrees
+      
+      // Create direction vector with proper arc
+      const direction = new THREE.Vector3();
+      direction.x = horizontalDirection.x * Math.cos(launchAngle);
+      direction.z = horizontalDirection.z * Math.cos(launchAngle);
+      direction.y = Math.sin(launchAngle);
+      
+      // Normalize to ensure consistent speed
+      direction.normalize();
 
       // Shoot from weapon position (slightly in front of chicken)
       const shootPosition = this.position.clone();
       shootPosition.y += 0.3; // Height of weapon
       shootPosition.add(direction.clone().multiplyScalar(0.3)); // Slightly in front
 
-      // Create and return egg
+      // Create and return egg with improved trajectory
       const egg = new Egg(this.engine, {
         position: shootPosition,
         direction: direction,
-        speed: 0.15,
+        speed: speed,
       });
 
-      console.log('[MilitaryChicken] Shot egg at player');
+      console.log('[MilitaryChicken] Shot egg at player', { distance: horizontalDistance.toFixed(2) });
       return egg;
     }
 

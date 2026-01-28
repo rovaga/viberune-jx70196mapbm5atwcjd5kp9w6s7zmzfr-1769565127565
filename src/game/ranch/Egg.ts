@@ -26,12 +26,13 @@ export class Egg {
   constructor(engine: Engine, config: EggConfig) {
     this.engine = engine;
     this.position = config.position.clone();
-    this.speed = config.speed || 0.15;
+    this.speed = config.speed || 0.4; // Increased default speed
     
     // Normalize direction and set velocity
     const direction = config.direction.clone().normalize();
     this.velocity = direction.multiplyScalar(this.speed);
-    this.velocity.y = 0.1; // Initial upward velocity for arc trajectory
+    // The y component is already set by the direction vector from MilitaryChicken
+    // which calculates the proper arc trajectory
 
     // Create egg mesh (ellipsoid shape)
     const eggGeometry = new THREE.SphereGeometry(0.08, 8, 8);
@@ -47,25 +48,32 @@ export class Egg {
     this.mesh.receiveShadow = true;
     this.engine.scene.add(this.mesh);
 
-    console.log('[Egg] Created at', this.position, 'direction:', direction);
+    console.log('[Egg] Created at', this.position, 'velocity:', this.velocity);
   }
 
   update(deltaTime: number): void {
     this.age += deltaTime;
 
-    // Apply gravity
-    this.velocity.y += this.gravity * deltaTime * 60; // Scale by deltaTime
+    // Apply gravity (scale properly for frame rate)
+    this.velocity.y += this.gravity * deltaTime * 60;
 
-    // Update position
-    this.position.add(this.velocity.clone().multiplyScalar(deltaTime * 60));
+    // Update position (scale velocity by deltaTime properly)
+    const frameTime = deltaTime * 60; // Convert to frame-based time
+    this.position.add(this.velocity.clone().multiplyScalar(frameTime));
 
     // Check ground collision
     if (this.position.y <= 0.1) {
       this.position.y = 0.1;
-      // Bounce or stop (for now, just stop)
+      // Stop the egg when it hits the ground
       this.velocity.y = 0;
-      this.velocity.x *= 0.5; // Friction
-      this.velocity.z *= 0.5;
+      this.velocity.x *= 0.3; // Friction
+      this.velocity.z *= 0.3;
+      
+      // If egg is moving very slowly on ground, stop it completely
+      if (Math.abs(this.velocity.x) < 0.01 && Math.abs(this.velocity.z) < 0.01) {
+        this.velocity.x = 0;
+        this.velocity.z = 0;
+      }
     }
 
     // Update mesh position
