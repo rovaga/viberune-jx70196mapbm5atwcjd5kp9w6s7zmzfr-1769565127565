@@ -7,12 +7,8 @@
 import * as THREE from 'three';
 import type { Engine } from '../../engine/Engine';
 import type { Game } from '../../engine/Types';
-import { CowboyPlayer } from './CowboyPlayer';
-import { Choya } from './Choya';
+import { GiantChickenPlayer } from './GiantChickenPlayer';
 import { BarrelCactus } from './BarrelCactus';
-import { Horse } from './Horse';
-import { Cow } from './Cow';
-import { Chicken } from './Chicken';
 
 interface SpineData {
   mesh: THREE.Mesh;
@@ -22,12 +18,8 @@ interface SpineData {
 
 export class RanchGame implements Game {
   private engine: Engine;
-  private player: CowboyPlayer;
-  private choyas: Choya[] = [];
+  private player: GiantChickenPlayer;
   private barrelCacti: BarrelCactus[] = [];
-  private horses: Horse[] = [];
-  private cows: Cow[] = [];
-  private chickens: Chicken[] = [];
   private livesUI: HTMLElement | null = null;
   private activeSpines: SpineData[] = [];
 
@@ -44,17 +36,11 @@ export class RanchGame implements Game {
     this.engine.camera.position.set(0, 5, 10);
     this.engine.camera.lookAt(0, 0, 0);
 
-    // Create player (cowboy)
-    this.player = new CowboyPlayer(engine);
-
-    // Create choyas (dangerous cacti)
-    this.createChoyas();
+    // Create player (giant chicken)
+    this.player = new GiantChickenPlayer(engine);
 
     // Create barrel cacti (smaller cacti)
     this.createBarrelCacti();
-
-    // Create animals
-    this.createAnimals();
 
     // Setup UI for lives
     this.setupLivesUI();
@@ -122,34 +108,6 @@ export class RanchGame implements Game {
     }
   }
 
-  private createChoyas(): void {
-    // Create choyas scattered around the desert
-    const choyaPositions = [
-      { x: 10, z: 5 },
-      { x: -8, z: 12 },
-      { x: 15, z: -10 },
-      { x: -12, z: -8 },
-      { x: 20, z: 15 },
-      { x: -15, z: 20 },
-      { x: 8, z: -15 },
-      { x: -20, z: -12 },
-      { x: 25, z: 8 },
-      { x: -25, z: 5 },
-      { x: 12, z: 25 },
-      { x: -8, z: -25 },
-      { x: 18, z: -20 },
-      { x: -18, z: 18 },
-      { x: 30, z: -15 },
-    ];
-
-    for (const pos of choyaPositions) {
-      const choya = new Choya(this.engine, {
-        position: new THREE.Vector3(pos.x, 0, pos.z),
-      });
-      this.choyas.push(choya);
-    }
-  }
-
   private createBarrelCacti(): void {
     // Create barrel cacti scattered around the desert (more numerous, smaller)
     const barrelCactusPositions = [
@@ -180,54 +138,6 @@ export class RanchGame implements Game {
         position: new THREE.Vector3(pos.x, 0, pos.z),
       });
       this.barrelCacti.push(barrelCactus);
-    }
-  }
-
-  private createAnimals(): void {
-    // Create horses
-    const horsePositions = [
-      { x: 5, z: 8 },
-      { x: -5, z: 10 },
-      { x: 12, z: -5 },
-    ];
-
-    for (const pos of horsePositions) {
-      const horse = new Horse(this.engine, {
-        position: new THREE.Vector3(pos.x, 0, pos.z),
-      });
-      this.horses.push(horse);
-    }
-
-    // Create cows
-    const cowPositions = [
-      { x: -10, z: 5 },
-      { x: 8, z: -8 },
-      { x: -15, z: -10 },
-      { x: 15, z: 12 },
-    ];
-
-    for (const pos of cowPositions) {
-      const cow = new Cow(this.engine, {
-        position: new THREE.Vector3(pos.x, 0, pos.z),
-      });
-      this.cows.push(cow);
-    }
-
-    // Create chickens
-    const chickenPositions = [
-      { x: 3, z: 3 },
-      { x: -3, z: 4 },
-      { x: 6, z: -3 },
-      { x: -6, z: -4 },
-      { x: 10, z: 2 },
-      { x: -10, z: -2 },
-    ];
-
-    for (const pos of chickenPositions) {
-      const chicken = new Chicken(this.engine, {
-        position: new THREE.Vector3(pos.x, 0, pos.z),
-      });
-      this.chickens.push(chicken);
     }
   }
 
@@ -262,32 +172,6 @@ export class RanchGame implements Game {
   update(deltaTime: number): void {
     // Update player
     this.player.update(deltaTime);
-
-    // Update choyas
-    for (const choya of this.choyas) {
-      choya.update(deltaTime);
-
-      // Check collision with player
-      const playerPos = this.player.getPosition();
-      const playerRadius = this.player.getRadius();
-      if (choya.checkCollision(playerPos, playerRadius)) {
-        // Player takes damage
-        this.player.takeDamage();
-        this.updateLivesUI();
-        
-        // Create visual effect (spines sticking to player)
-        const playerMesh = this.player.getMesh();
-        const spines = choya.createSpineEffect(playerPos, playerMesh);
-        const now = Date.now();
-        for (const spine of spines) {
-          this.activeSpines.push({
-            mesh: spine,
-            startTime: now,
-            fadeDuration: 3000, // 3 seconds
-          });
-        }
-      }
-    }
 
     // Update barrel cacti
     for (const barrelCactus of this.barrelCacti) {
@@ -334,19 +218,6 @@ export class RanchGame implements Game {
         (spineData.mesh.material as THREE.MeshStandardMaterial).opacity = opacity;
       }
     }
-
-    // Update animals
-    for (const horse of this.horses) {
-      horse.update(deltaTime);
-    }
-
-    for (const cow of this.cows) {
-      cow.update(deltaTime);
-    }
-
-    for (const chicken of this.chickens) {
-      chicken.update(deltaTime);
-    }
   }
 
   onResize(width: number, height: number): void {
@@ -365,24 +236,8 @@ export class RanchGame implements Game {
     
     this.player.dispose();
     
-    for (const choya of this.choyas) {
-      choya.dispose();
-    }
-    
     for (const barrelCactus of this.barrelCacti) {
       barrelCactus.dispose();
-    }
-    
-    for (const horse of this.horses) {
-      horse.dispose();
-    }
-    
-    for (const cow of this.cows) {
-      cow.dispose();
-    }
-    
-    for (const chicken of this.chickens) {
-      chicken.dispose();
     }
 
     if (this.livesUI) {
