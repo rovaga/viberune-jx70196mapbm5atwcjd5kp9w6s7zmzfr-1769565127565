@@ -316,7 +316,7 @@ export class GiantChickenPlayer {
     console.log('[GiantChickenPlayer] Created with enhanced details');
   }
 
-  update(deltaTime: number): void {
+  update(deltaTime: number, skipCamera: boolean = false): void {
     // Update damage cooldown
     if (this.damageCooldown > 0) {
       this.damageCooldown -= deltaTime;
@@ -326,7 +326,11 @@ export class GiantChickenPlayer {
     this.applyPhysics();
     this.checkGroundCollision();
     this.updateMesh();
-    this.updateCamera();
+    
+    // Only update camera if not skipped (when a chicken is playable)
+    if (!skipCamera) {
+      this.updateCamera();
+    }
   }
 
   private handleInput(): void {
