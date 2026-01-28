@@ -10,6 +10,7 @@ import type { Engine } from '../../engine/Engine';
 
 interface ChickenConfig {
   position: THREE.Vector3;
+  getPlayerPosition?: () => THREE.Vector3 | null; // Optional callback to get player position
 }
 
 export class Chicken {
@@ -23,11 +24,15 @@ export class Chicken {
   protected position: THREE.Vector3;
   protected wanderDirection: number = 0;
   protected wanderTimer: number = 0;
+  protected getPlayerPosition?: () => THREE.Vector3 | null; // Callback to get player position
+  protected readonly escapeDistance: number = 8; // Distance at which chickens start escaping
+  protected readonly panicDistance: number = 4; // Distance at which chickens panic and run faster
 
   constructor(engine: Engine, config: ChickenConfig) {
     this.engine = engine;
     this.position = config.position.clone();
     this.wanderDirection = Math.random() * Math.PI * 2;
+    this.getPlayerPosition = config.getPlayerPosition;
 
     // Create chicken group
     this.mesh = new THREE.Group();
@@ -107,19 +112,64 @@ export class Chicken {
   }
 
   update(deltaTime: number): void {
-    // Wander behavior (faster, more erratic than cows)
-    this.wanderTimer += deltaTime;
+    // Check if player is nearby and escape if so
+    let isEscaping = false;
+    let escapeDirection = 0;
+    let moveSpeed = 0.015; // Base wander speed
     
-    if (this.wanderTimer > 1 + Math.random() * 2) {
-      // Change direction randomly (chickens are more erratic)
-      this.wanderDirection = Math.random() * Math.PI * 2;
-      this.wanderTimer = 0;
+    if (this.getPlayerPosition) {
+      const playerPos = this.getPlayerPosition();
+      if (playerPos) {
+        // Calculate distance to player (horizontal only)
+        const dx = this.position.x - playerPos.x;
+        const dz = this.position.z - playerPos.z;
+        const distanceToPlayer = Math.sqrt(dx * dx + dz * dz);
+        
+        // If player is within escape distance, run away!
+        if (distanceToPlayer < this.escapeDistance) {
+          isEscaping = true;
+          
+          // Calculate direction away from player
+          escapeDirection = Math.atan2(dx, dz);
+          
+          // Panic speed when player is very close
+          if (distanceToPlayer < this.panicDistance) {
+            moveSpeed = 0.04; // Fast panic speed
+          } else {
+            // Escape speed increases as player gets closer
+            const panicFactor = 1 - (distanceToPlayer / this.escapeDistance);
+            moveSpeed = 0.015 + (panicFactor * 0.025); // Escalate from wander to escape speed
+          }
+          
+          // Update direction immediately when escaping
+          this.wanderDirection = escapeDirection;
+        }
+      }
+    }
+    
+    // Wander behavior (only when not escaping)
+    if (!isEscaping) {
+      this.wanderTimer += deltaTime;
+      
+      if (this.wanderTimer > 1 + Math.random() * 2) {
+        // Change direction randomly (chickens are more erratic)
+        this.wanderDirection = Math.random() * Math.PI * 2;
+        this.wanderTimer = 0;
+      }
+    } else {
+      // When escaping, occasionally add some randomness to make it look more natural
+      this.wanderTimer += deltaTime;
+      if (this.wanderTimer > 0.3) {
+        // Add slight random variation to escape direction
+        const variation = (Math.random() - 0.5) * 0.3; // ±15 degrees variation
+        this.wanderDirection = escapeDirection + variation;
+        this.wanderTimer = 0;
+      }
     }
 
-    // Move in wander direction
-    const speed = 0.015;
-    this.position.x += Math.sin(this.wanderDirection) * speed;
-    this.position.z += Math.cos(this.wanderDirection) * speed;
+    // Move in current direction
+    this.position.x += Math.sin(this.wanderDirection) * moveSpeed;
+    this.position.z += Math.cos(this.wanderDirection) * moveSpeed;
 
     // Keep within bounds
     const maxDistance = 80;

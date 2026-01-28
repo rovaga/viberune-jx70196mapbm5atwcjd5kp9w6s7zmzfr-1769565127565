@@ -11,6 +11,7 @@ import { Egg } from './Egg';
 
 interface MilitaryChickenConfig {
   position: THREE.Vector3;
+  getPlayerPosition?: () => THREE.Vector3 | null;
 }
 
 export class MilitaryChicken extends Chicken {

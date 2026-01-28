@@ -10,6 +10,7 @@ import { Chicken } from './Chicken';
 
 interface DoctorChickenConfig {
   position: THREE.Vector3;
+  getPlayerPosition?: () => THREE.Vector3 | null;
 }
 
 export class DoctorChicken extends Chicken {

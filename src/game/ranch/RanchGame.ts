@@ -67,6 +67,11 @@ export class RanchGame implements Game {
   }
 
   private createChickenArmy(): void {
+    // Create a function to get player position for escape behavior
+    const getPlayerPosition = (): THREE.Vector3 | null => {
+      return this.player ? this.player.getPosition() : null;
+    };
+
     // Spawn pollitos militares
     for (let i = 0; i < 5; i++) {
       const angle = (i / 5) * Math.PI * 2;
@@ -76,7 +81,7 @@ export class RanchGame implements Game {
         0,
         Math.sin(angle) * radius
       );
-      this.army.push(new MilitaryChicken(this.engine, { position }));
+      this.army.push(new MilitaryChicken(this.engine, { position, getPlayerPosition }));
     }
     this.initialMilitary = 5;
 
@@ -89,7 +94,7 @@ export class RanchGame implements Game {
         0,
         Math.sin(angle) * radius
       );
-      this.army.push(new DoctorChicken(this.engine, { position }));
+      this.army.push(new DoctorChicken(this.engine, { position, getPlayerPosition }));
     }
     this.initialDoctor = 5;
 
@@ -102,7 +107,7 @@ export class RanchGame implements Game {
         0,
         Math.sin(angle) * radius
       );
-      this.army.push(new NuclearChicken(this.engine, { position }));
+      this.army.push(new NuclearChicken(this.engine, { position, getPlayerPosition }));
     }
     this.initialNuclear = 5;
 
@@ -115,7 +120,7 @@ export class RanchGame implements Game {
         0,
         Math.sin(angle) * radius
       );
-      this.army.push(new ZombieChicken(this.engine, { position }));
+      this.army.push(new ZombieChicken(this.engine, { position, getPlayerPosition }));
     }
     this.initialZombie = 5;
 
@@ -128,7 +133,7 @@ export class RanchGame implements Game {
         0,
         Math.sin(angle) * radius
       );
-      this.army.push(new FreeRangeChicken(this.engine, { position }));
+      this.army.push(new FreeRangeChicken(this.engine, { position, getPlayerPosition }));
     }
     this.initialFreeRange = 5;
 
