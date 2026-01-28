@@ -30,7 +30,9 @@ export class Chicken {
 
     // Create chicken group
     this.mesh = new THREE.Group();
-    this.mesh.position.set(this.position.x, 0.075, this.position.z); // Position so feet touch ground
+    // Make chicks 3 times larger - adjust Y position accordingly (0.075 * 3 = 0.225)
+    this.mesh.position.set(this.position.x, 0.225, this.position.z); // Position so feet touch ground
+    this.mesh.scale.set(3, 3, 3);
     engine.scene.add(this.mesh);
 
     // Create body (small, round)
@@ -126,8 +128,8 @@ export class Chicken {
       this.wanderDirection = Math.atan2(-this.position.x, -this.position.z);
     }
 
-    // Update mesh position (keep y at 0.075 so feet touch ground)
-    this.mesh.position.set(this.position.x, 0.075, this.position.z);
+    // Update mesh position (keep y at 0.225 so feet touch ground - adjusted for 3x scale)
+    this.mesh.position.set(this.position.x, 0.225, this.position.z);
     this.mesh.rotation.y = this.wanderDirection;
 
     // Animate legs (pecking/walking motion)
