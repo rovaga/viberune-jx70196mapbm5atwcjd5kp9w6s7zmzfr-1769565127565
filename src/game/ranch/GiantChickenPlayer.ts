@@ -31,7 +31,7 @@ export class GiantChickenPlayer {
   private velocity: THREE.Vector3;
   private rotation: number = 0;
   private onGround: boolean = false;
-  private lives: number = 5; // Player starts with 5 lives
+  private lives: number = 2; // Player starts with 2 lives
   private baseScale: number = 1.0; // Base scale for growth calculations
   private currentScale: number = 1.0; // Current scale of the chicken
 
@@ -626,6 +626,23 @@ export class GiantChickenPlayer {
   addLives(amount: number): void {
     this.lives += amount;
     console.log(`[GiantChickenPlayer] Added ${amount} lives! Total lives: ${this.lives}`);
+  }
+
+  /**
+   * Set lives directly (used when respawning)
+   */
+  setLives(amount: number): void {
+    this.lives = amount;
+    console.log(`[GiantChickenPlayer] Lives set to ${this.lives}`);
+  }
+
+  /**
+   * Reset multipliers to default values (used when respawning)
+   */
+  resetMultipliers(): void {
+    this.speedMultiplier = 1.0;
+    this.beamRadiusMultiplier = 1.0;
+    console.log('[GiantChickenPlayer] Multipliers reset to default');
   }
 
   /**

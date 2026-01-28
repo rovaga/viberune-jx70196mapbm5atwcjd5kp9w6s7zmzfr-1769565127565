@@ -38,6 +38,9 @@ export class RanchGame implements Game {
   private initialZombie: number = 0;
   private initialFreeRange: number = 0;
 
+  // Track previous lives to detect when they reach 0
+  private previousLives: number = 2;
+
   constructor(engine: Engine) {
     this.engine = engine;
 
@@ -63,6 +66,9 @@ export class RanchGame implements Game {
     // Setup UI for collected chickens
     this.setupCollectedChickensUI();
 
+    // Initialize previous lives tracker
+    this.previousLives = this.player.getLives();
+
     console.log('[RanchGame] Initialized');
   }
 
@@ -73,8 +79,8 @@ export class RanchGame implements Game {
     };
 
     // Spawn pollitos militares
-    for (let i = 0; i < 5; i++) {
-      const angle = (i / 5) * Math.PI * 2;
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2;
       const radius = 5 + Math.random() * 3;
       const position = new THREE.Vector3(
         Math.cos(angle) * radius,
@@ -83,11 +89,11 @@ export class RanchGame implements Game {
       );
       this.army.push(new MilitaryChicken(this.engine, { position, getPlayerPosition }));
     }
-    this.initialMilitary = 5;
+    this.initialMilitary = 8;
 
     // Spawn pollitos doctores
-    for (let i = 0; i < 5; i++) {
-      const angle = (i / 5) * Math.PI * 2 + Math.PI / 4;
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2 + Math.PI / 4;
       const radius = 8 + Math.random() * 3;
       const position = new THREE.Vector3(
         Math.cos(angle) * radius,
@@ -96,11 +102,11 @@ export class RanchGame implements Game {
       );
       this.army.push(new DoctorChicken(this.engine, { position, getPlayerPosition }));
     }
-    this.initialDoctor = 5;
+    this.initialDoctor = 8;
 
     // Spawn pollitos nucleares
-    for (let i = 0; i < 5; i++) {
-      const angle = (i / 5) * Math.PI * 2 + Math.PI / 2;
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2 + Math.PI / 2;
       const radius = 11 + Math.random() * 3;
       const position = new THREE.Vector3(
         Math.cos(angle) * radius,
@@ -109,11 +115,11 @@ export class RanchGame implements Game {
       );
       this.army.push(new NuclearChicken(this.engine, { position, getPlayerPosition }));
     }
-    this.initialNuclear = 5;
+    this.initialNuclear = 8;
 
     // Spawn pollitos zombies
-    for (let i = 0; i < 5; i++) {
-      const angle = (i / 5) * Math.PI * 2 + (3 * Math.PI / 4);
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2 + (3 * Math.PI / 4);
       const radius = 14 + Math.random() * 3;
       const position = new THREE.Vector3(
         Math.cos(angle) * radius,
@@ -122,11 +128,11 @@ export class RanchGame implements Game {
       );
       this.army.push(new ZombieChicken(this.engine, { position, getPlayerPosition }));
     }
-    this.initialZombie = 5;
+    this.initialZombie = 8;
 
     // Spawn pollitos free range
-    for (let i = 0; i < 5; i++) {
-      const angle = (i / 5) * Math.PI * 2 + Math.PI;
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2 + Math.PI;
       const radius = 17 + Math.random() * 3;
       const position = new THREE.Vector3(
         Math.cos(angle) * radius,
@@ -135,9 +141,47 @@ export class RanchGame implements Game {
       );
       this.army.push(new FreeRangeChicken(this.engine, { position, getPlayerPosition }));
     }
-    this.initialFreeRange = 5;
+    this.initialFreeRange = 8;
 
     console.log(`[RanchGame] Created army of ${this.army.length} pollitos`);
+  }
+
+  private respawnAllChicks(): void {
+    console.log('[RanchGame] Respawning all chicks...');
+    
+    // Dispose all existing chicks
+    for (const pollito of this.army) {
+      pollito.dispose();
+    }
+    this.army = [];
+
+    // Dispose all existing eggs
+    for (const egg of this.eggs) {
+      egg.dispose();
+    }
+    this.eggs = [];
+
+    // Reset collected counts
+    this.collectedMilitary = 0;
+    this.collectedDoctor = 0;
+    this.collectedNuclear = 0;
+    this.collectedZombie = 0;
+    this.collectedFreeRange = 0;
+
+    // Reset player multipliers
+    this.player.resetMultipliers();
+
+    // Give player 2 lives again
+    this.player.setLives(2);
+
+    // Respawn all chicks
+    this.createChickenArmy();
+
+    // Update UI
+    this.updateLivesUI();
+    this.updateCollectedChickensUI();
+
+    console.log('[RanchGame] All chicks respawned!');
   }
 
   private setupDesertLighting(): void {
@@ -361,6 +405,14 @@ export class RanchGame implements Game {
   update(deltaTime: number): void {
     // Update el pollo (el personaje jugable)
     this.player.update(deltaTime);
+
+    // Check if lives reached 0 (game over) and respawn all chicks
+    const currentLives = this.player.getLives();
+    if (this.previousLives > 0 && currentLives <= 0) {
+      // Lives just reached 0, respawn all chicks
+      this.respawnAllChicks();
+    }
+    this.previousLives = currentLives;
 
     // Update pollitos (militares, doctores, nucleares, zombies)
     for (const pollito of this.army) {
