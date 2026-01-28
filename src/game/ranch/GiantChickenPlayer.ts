@@ -21,6 +21,9 @@ export class GiantChickenPlayer {
   private feet: THREE.Mesh[];
   private wings: THREE.Mesh[];
   private tailFeathers: THREE.Mesh[];
+  private lightBeam: THREE.Group;
+  private spotlight: THREE.SpotLight;
+  private beamCone: THREE.Mesh;
 
   // Player state
   private position: THREE.Vector3;
@@ -313,7 +316,65 @@ export class GiantChickenPlayer {
       this.tailFeathers.push(feather);
     }
 
+    // Create flying saucer light beam effect
+    this.createLightBeam();
+
     console.log('[GiantChickenPlayer] Created with enhanced details');
+  }
+
+  private createLightBeam(): void {
+    // Create light beam group
+    this.lightBeam = new THREE.Group();
+    this.mesh.add(this.lightBeam);
+
+    // Create spotlight pointing downward
+    this.spotlight = new THREE.SpotLight(0x88ccff, 2, 15, Math.PI / 4, 0.3, 2);
+    this.spotlight.position.set(0, 0.2, 0); // Just below the body
+    this.spotlight.target.position.set(0, -10, 0); // Point downward
+    this.spotlight.castShadow = true;
+    this.lightBeam.add(this.spotlight);
+    this.lightBeam.add(this.spotlight.target);
+
+    // Create visible beam cone (flying saucer style)
+    const beamGeometry = new THREE.ConeGeometry(2, 10, 32, 1, true);
+    const beamMaterial = new THREE.MeshStandardMaterial({
+      color: 0x88ccff,
+      emissive: 0x4488cc,
+      emissiveIntensity: 0.8,
+      transparent: true,
+      opacity: 0.3,
+      side: THREE.DoubleSide,
+    });
+    this.beamCone = new THREE.Mesh(beamGeometry, beamMaterial);
+    this.beamCone.position.set(0, -5, 0); // Position below the chicken
+    this.beamCone.rotation.x = Math.PI; // Flip to point downward
+    this.lightBeam.add(this.beamCone);
+
+    // Add inner brighter core
+    const innerBeamGeometry = new THREE.ConeGeometry(1, 10, 16, 1, true);
+    const innerBeamMaterial = new THREE.MeshStandardMaterial({
+      color: 0xaaffff,
+      emissive: 0x88ccff,
+      emissiveIntensity: 1.2,
+      transparent: true,
+      opacity: 0.5,
+      side: THREE.DoubleSide,
+    });
+    const innerBeam = new THREE.Mesh(innerBeamGeometry, innerBeamMaterial);
+    innerBeam.position.set(0, -5, 0);
+    innerBeam.rotation.x = Math.PI;
+    this.lightBeam.add(innerBeam);
+  }
+
+  /**
+   * Get the light beam area (circular area on the ground)
+   * Returns the center position and radius
+   */
+  getLightBeamArea(): { center: THREE.Vector3; radius: number } {
+    return {
+      center: new THREE.Vector3(this.position.x, 0, this.position.z),
+      radius: 2.0, // Radius of the light beam on the ground
+    };
   }
 
   update(deltaTime: number): void {
@@ -420,9 +481,18 @@ export class GiantChickenPlayer {
     this.mesh.position.copy(this.position);
     this.mesh.rotation.y = this.rotation;
 
+    // Animate light beam (pulsing effect)
+    const time = Date.now() * 0.001;
+    if (this.beamCone) {
+      const pulse = 1 + Math.sin(time * 3) * 0.1;
+      this.beamCone.scale.set(pulse, 1, pulse);
+      if (this.spotlight) {
+        this.spotlight.intensity = 2 + Math.sin(time * 3) * 0.5;
+      }
+    }
+
     // Animate legs when moving
     const isMoving = Math.abs(this.velocity.x) > 0.01 || Math.abs(this.velocity.z) > 0.01;
-    const time = Date.now() * 0.001;
     
     if (isMoving) {
       const walkSpeed = 0.1;
@@ -568,6 +638,15 @@ export class GiantChickenPlayer {
     for (const feather of this.tailFeathers) {
       feather.geometry.dispose();
       (feather.material as THREE.Material).dispose();
+    }
+    
+    // Dispose light beam
+    if (this.beamCone) {
+      this.beamCone.geometry.dispose();
+      (this.beamCone.material as THREE.Material).dispose();
+    }
+    if (this.spotlight) {
+      this.spotlight.dispose();
     }
     
     console.log('[GiantChickenPlayer] Disposed');
