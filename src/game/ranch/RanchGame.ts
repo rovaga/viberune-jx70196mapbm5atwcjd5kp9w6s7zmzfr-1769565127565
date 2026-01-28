@@ -78,68 +78,73 @@ export class RanchGame implements Game {
       return this.player ? this.player.getPosition() : null;
     };
 
-    // Spawn pollitos militares
-    for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2;
-      const radius = 5 + Math.random() * 3;
+    // Generate random positions for all chickens to mix them up
+    const positions: THREE.Vector3[] = [];
+    
+    // Generate positions in a wider area (radius 5 to 20)
+    const totalChickens = 8 + 10 + 8 + 8 + 8; // 42 total
+    for (let i = 0; i < totalChickens; i++) {
+      // Random angle and radius for better mixing
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 5 + Math.random() * 15; // Spread from 5 to 20
       const position = new THREE.Vector3(
         Math.cos(angle) * radius,
         0,
         Math.sin(angle) * radius
       );
-      this.army.push(new MilitaryChicken(this.engine, { position, getPlayerPosition }));
+      positions.push(position);
+    }
+
+    // Shuffle positions to ensure random mixing
+    for (let i = positions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [positions[i], positions[j]] = [positions[j], positions[i]];
+    }
+
+    let positionIndex = 0;
+
+    // Spawn pollitos militares (8)
+    for (let i = 0; i < 8; i++) {
+      this.army.push(new MilitaryChicken(this.engine, { 
+        position: positions[positionIndex++], 
+        getPlayerPosition 
+      }));
     }
     this.initialMilitary = 8;
 
-    // Spawn pollitos doctores
+    // Spawn pollitos doctores (10)
     for (let i = 0; i < 10; i++) {
-      const angle = (i / 10) * Math.PI * 2 + Math.PI / 4;
-      const radius = 8 + Math.random() * 3;
-      const position = new THREE.Vector3(
-        Math.cos(angle) * radius,
-        0,
-        Math.sin(angle) * radius
-      );
-      this.army.push(new DoctorChicken(this.engine, { position, getPlayerPosition }));
+      this.army.push(new DoctorChicken(this.engine, { 
+        position: positions[positionIndex++], 
+        getPlayerPosition 
+      }));
     }
     this.initialDoctor = 10;
 
-    // Spawn pollitos nucleares
+    // Spawn pollitos nucleares (8)
     for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2 + Math.PI / 2;
-      const radius = 11 + Math.random() * 3;
-      const position = new THREE.Vector3(
-        Math.cos(angle) * radius,
-        0,
-        Math.sin(angle) * radius
-      );
-      this.army.push(new NuclearChicken(this.engine, { position, getPlayerPosition }));
+      this.army.push(new NuclearChicken(this.engine, { 
+        position: positions[positionIndex++], 
+        getPlayerPosition 
+      }));
     }
     this.initialNuclear = 8;
 
-    // Spawn pollitos zombies
+    // Spawn pollitos zombies (8)
     for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2 + (3 * Math.PI / 4);
-      const radius = 14 + Math.random() * 3;
-      const position = new THREE.Vector3(
-        Math.cos(angle) * radius,
-        0,
-        Math.sin(angle) * radius
-      );
-      this.army.push(new ZombieChicken(this.engine, { position, getPlayerPosition }));
+      this.army.push(new ZombieChicken(this.engine, { 
+        position: positions[positionIndex++], 
+        getPlayerPosition 
+      }));
     }
     this.initialZombie = 8;
 
-    // Spawn pollitos free range
+    // Spawn pollitos free range (8)
     for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2 + Math.PI;
-      const radius = 17 + Math.random() * 3;
-      const position = new THREE.Vector3(
-        Math.cos(angle) * radius,
-        0,
-        Math.sin(angle) * radius
-      );
-      this.army.push(new FreeRangeChicken(this.engine, { position, getPlayerPosition }));
+      this.army.push(new FreeRangeChicken(this.engine, { 
+        position: positions[positionIndex++], 
+        getPlayerPosition 
+      }));
     }
     this.initialFreeRange = 8;
 
