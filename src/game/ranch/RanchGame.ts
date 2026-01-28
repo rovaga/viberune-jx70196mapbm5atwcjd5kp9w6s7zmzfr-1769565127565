@@ -45,6 +45,10 @@ export class RanchGame implements Game {
   private wins: number = 0;
   private hasWonThisRound: boolean = false;
 
+  // Game state
+  private hasStarted: boolean = false;
+  private introOverlay: HTMLElement | null = null;
+
   constructor(engine: Engine) {
     this.engine = engine;
 
@@ -78,6 +82,9 @@ export class RanchGame implements Game {
 
     // Apply unlocked chicken bonuses
     this.applyUnlockedBonuses();
+
+    // Show intro screen at the start
+    this.showIntroScreen();
 
     console.log('[RanchGame] Initialized');
   }
@@ -201,6 +208,9 @@ export class RanchGame implements Game {
     // Reset win flag for new round
     this.hasWonThisRound = false;
 
+    // Reset game started flag to show intro again
+    this.hasStarted = false;
+
     // Give player 3 lives again
     this.player.setLives(3);
 
@@ -210,6 +220,9 @@ export class RanchGame implements Game {
     // Update UI
     this.updateLivesUI();
     this.updateCollectedChickensUI();
+
+    // Show intro screen again for new round
+    this.showIntroScreen();
 
     console.log('[RanchGame] All chicks respawned!');
   }
@@ -263,6 +276,8 @@ export class RanchGame implements Game {
     this.livesUI.style.fontWeight = 'bold';
     this.livesUI.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
     this.livesUI.style.zIndex = '1000';
+    // Hide initially until game starts
+    this.livesUI.style.display = this.hasStarted ? 'block' : 'none';
     document.body.appendChild(this.livesUI);
     this.updateLivesUI();
   }
@@ -295,7 +310,7 @@ export class RanchGame implements Game {
     this.collectedChickensUI.style.fontWeight = 'bold';
     this.collectedChickensUI.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
     this.collectedChickensUI.style.zIndex = '1000';
-    this.collectedChickensUI.style.display = 'flex';
+    this.collectedChickensUI.style.display = this.hasStarted ? 'flex' : 'none';
     this.collectedChickensUI.style.flexDirection = 'column';
     this.collectedChickensUI.style.gap = '10px';
     this.collectedChickensUI.style.minWidth = '300px';
@@ -536,7 +551,190 @@ export class RanchGame implements Game {
     // No size bonus applied
   }
 
+  private showIntroScreen(): void {
+    // Remove existing intro overlay if present
+    if (this.introOverlay && this.introOverlay.parentNode) {
+      document.body.removeChild(this.introOverlay);
+    }
+
+    // Determine which chickens are available in this level
+    const isGame2 = this.wins >= 1;
+    const gameNumber = isGame2 ? 2 : 1;
+
+    // Create intro overlay
+    this.introOverlay = document.createElement('div');
+    this.introOverlay.style.position = 'fixed';
+    this.introOverlay.style.top = '0';
+    this.introOverlay.style.left = '0';
+    this.introOverlay.style.width = '100%';
+    this.introOverlay.style.height = '100%';
+    this.introOverlay.style.backgroundColor = 'rgba(0, 0, 0, 0.95)';
+    this.introOverlay.style.display = 'flex';
+    this.introOverlay.style.flexDirection = 'column';
+    this.introOverlay.style.justifyContent = 'center';
+    this.introOverlay.style.alignItems = 'center';
+    this.introOverlay.style.zIndex = '3000';
+    this.introOverlay.style.color = '#fff';
+    this.introOverlay.style.fontFamily = 'Arial, sans-serif';
+
+    // Create content container
+    const contentContainer = document.createElement('div');
+    contentContainer.style.maxWidth = '600px';
+    contentContainer.style.padding = '40px';
+    contentContainer.style.textAlign = 'center';
+
+    // Title
+    const title = document.createElement('h1');
+    title.textContent = `Nivel ${gameNumber}`;
+    title.style.fontSize = '48px';
+    title.style.marginBottom = '10px';
+    title.style.color = '#ffd700';
+    title.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
+    contentContainer.appendChild(title);
+
+    // Subtitle
+    const subtitle = document.createElement('h2');
+    subtitle.textContent = 'Pollitos en este nivel:';
+    subtitle.style.fontSize = '32px';
+    subtitle.style.marginBottom = '30px';
+    subtitle.style.color = '#fff';
+    subtitle.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
+    contentContainer.appendChild(subtitle);
+
+    // Chicken descriptions container
+    const chickensContainer = document.createElement('div');
+    chickensContainer.style.display = 'flex';
+    chickensContainer.style.flexDirection = 'column';
+    chickensContainer.style.gap = '20px';
+    chickensContainer.style.marginBottom = '40px';
+    chickensContainer.style.textAlign = 'left';
+
+    // Helper function to create chicken description
+    const createChickenDescription = (
+      emoji: string,
+      name: string,
+      power: string,
+      count: number
+    ): HTMLElement => {
+      const chickenDiv = document.createElement('div');
+      chickenDiv.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
+      chickenDiv.style.padding = '15px 20px';
+      chickenDiv.style.borderRadius = '10px';
+      chickenDiv.style.border = '2px solid rgba(255, 255, 255, 0.2)';
+
+      const nameDiv = document.createElement('div');
+      nameDiv.style.fontSize = '24px';
+      nameDiv.style.fontWeight = 'bold';
+      nameDiv.style.marginBottom = '8px';
+      nameDiv.style.color = '#ffd700';
+      nameDiv.textContent = `${emoji} ${name} (x${count})`;
+      chickenDiv.appendChild(nameDiv);
+
+      const powerDiv = document.createElement('div');
+      powerDiv.style.fontSize = '18px';
+      powerDiv.style.color = '#fff';
+      powerDiv.textContent = `Poder: ${power}`;
+      chickenDiv.appendChild(powerDiv);
+
+      return chickenDiv;
+    };
+
+    // Always show Military chickens
+    chickensContainer.appendChild(
+      createChickenDescription(
+        '🪖',
+        'Pollitos Militares',
+        'Disparan huevos que te quitan vida',
+        this.initialMilitary
+      )
+    );
+
+    // Always show Doctor chickens
+    chickensContainer.appendChild(
+      createChickenDescription(
+        '👨‍⚕️',
+        'Pollitos Doctores',
+        'Te dan +1 vida cuando los atrapas',
+        this.initialDoctor
+      )
+    );
+
+    // Always show Free Range chickens
+    chickensContainer.appendChild(
+      createChickenDescription(
+        '🐓',
+        'Pollitos Free Range',
+        'Aumentan tu velocidad en 10%',
+        this.initialFreeRange
+      )
+    );
+
+    // Show Nuclear chickens only in Game 2
+    if (this.initialNuclear > 0) {
+      chickensContainer.appendChild(
+        createChickenDescription(
+          '☢️',
+          'Pollitos Nucleares',
+          'Amplían tu rayo láser en 20%',
+          this.initialNuclear
+        )
+      );
+    }
+
+    contentContainer.appendChild(chickensContainer);
+
+    // Start button
+    const startButton = document.createElement('button');
+    startButton.textContent = 'Comenzar';
+    startButton.style.fontSize = '28px';
+    startButton.style.padding = '15px 50px';
+    startButton.style.backgroundColor = '#4CAF50';
+    startButton.style.color = '#fff';
+    startButton.style.border = 'none';
+    startButton.style.borderRadius = '10px';
+    startButton.style.cursor = 'pointer';
+    startButton.style.fontWeight = 'bold';
+    startButton.style.boxShadow = '0 4px 8px rgba(0,0,0,0.3)';
+    startButton.style.transition = 'all 0.3s ease';
+
+    // Button hover effects
+    startButton.addEventListener('mouseenter', () => {
+      startButton.style.backgroundColor = '#45a049';
+      startButton.style.transform = 'scale(1.05)';
+    });
+    startButton.addEventListener('mouseleave', () => {
+      startButton.style.backgroundColor = '#4CAF50';
+      startButton.style.transform = 'scale(1)';
+    });
+
+    // Start button click handler
+    startButton.addEventListener('click', () => {
+      this.hasStarted = true;
+      if (this.introOverlay && this.introOverlay.parentNode) {
+        document.body.removeChild(this.introOverlay);
+        this.introOverlay = null;
+      }
+      // Show UI elements
+      if (this.livesUI) {
+        this.livesUI.style.display = 'block';
+      }
+      if (this.collectedChickensUI) {
+        this.collectedChickensUI.style.display = 'flex';
+      }
+    });
+
+    contentContainer.appendChild(startButton);
+
+    this.introOverlay.appendChild(contentContainer);
+    document.body.appendChild(this.introOverlay);
+  }
+
   update(deltaTime: number): void {
+    // Don't update game if intro screen is showing
+    if (!this.hasStarted) {
+      return;
+    }
+
     // Update el pollo (el personaje jugable)
     this.player.update(deltaTime);
 
@@ -650,6 +848,10 @@ export class RanchGame implements Game {
 
     if (this.collectedChickensUI) {
       document.body.removeChild(this.collectedChickensUI);
+    }
+
+    if (this.introOverlay && this.introOverlay.parentNode) {
+      document.body.removeChild(this.introOverlay);
     }
 
     console.log('[RanchGame] Disposed');
