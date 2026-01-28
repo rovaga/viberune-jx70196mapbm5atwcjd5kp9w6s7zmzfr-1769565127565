@@ -651,6 +651,122 @@ export class RanchGame implements Game {
     // No size bonus applied
   }
 
+  /**
+   * Creates a preview canvas of a chicken type for display in the intro screen
+   */
+  private createChickenPreview(chickenType: string): HTMLCanvasElement {
+    // Create chicken instance based on type (positioned far away from main scene)
+    // Position it at a location that won't interfere with the game
+    const position = new THREE.Vector3(1000, 0, 1000);
+    let chicken: Chicken | null = null;
+    
+    switch (chickenType) {
+      case 'military':
+        chicken = new MilitaryChicken(this.engine, { position });
+        break;
+      case 'doctor':
+        chicken = new DoctorChicken(this.engine, { position });
+        break;
+      case 'freeRange':
+        chicken = new FreeRangeChicken(this.engine, { position });
+        break;
+      case 'nuclear':
+        chicken = new NuclearChicken(this.engine, { position });
+        break;
+      case 'zombie':
+        chicken = new ZombieChicken(this.engine, { position });
+        break;
+      case 'fried':
+        chicken = new FriedChicken(this.engine, { position });
+        break;
+      case 'bald':
+        chicken = new BaldChicken(this.engine, { position, getFeathers: () => [] });
+        break;
+    }
+    
+    if (!chicken) {
+      // Fallback: create a simple canvas
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#666';
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = '#fff';
+        ctx.font = '16px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('?', 64, 64);
+      }
+      return canvas;
+    }
+    
+    // Get the chicken mesh
+    const chickenMesh = chicken.getMesh();
+    
+    // Create a temporary scene for preview
+    const previewScene = new THREE.Scene();
+    previewScene.background = new THREE.Color(0x1a1a1a); // Dark background
+    
+    // Setup lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+    previewScene.add(ambientLight);
+    
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
+    directionalLight.position.set(5, 10, 5);
+    directionalLight.castShadow = true;
+    previewScene.add(directionalLight);
+    
+    // Temporarily move the chicken mesh to preview scene for rendering
+    // Store original parent and position
+    const originalParent = chickenMesh.parent;
+    const originalPosition = chickenMesh.position.clone();
+    const originalRotation = chickenMesh.rotation.clone();
+    
+    // Move mesh to preview scene
+    if (originalParent) {
+      originalParent.remove(chickenMesh);
+    }
+    chickenMesh.position.set(0, 0.225, 0);
+    chickenMesh.rotation.set(0, Math.PI / 4, 0); // Slight angle for better view
+    previewScene.add(chickenMesh);
+    
+    // Create camera
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+    camera.position.set(0, 0.5, 2);
+    camera.lookAt(0, 0.2, 0);
+    
+    // Create renderer
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setSize(128, 128);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    
+    // Render the preview
+    renderer.render(previewScene, camera);
+    
+    // Move mesh back to original position and parent before disposing
+    previewScene.remove(chickenMesh);
+    chickenMesh.position.copy(originalPosition);
+    chickenMesh.rotation.copy(originalRotation);
+    if (originalParent) {
+      originalParent.add(chickenMesh);
+    } else {
+      this.engine.scene.add(chickenMesh);
+    }
+    
+    // Dispose the temporary chicken instance (this will remove it from main scene)
+    chicken.dispose();
+    
+    // Dispose renderer
+    renderer.dispose();
+    
+    return canvas;
+  }
+
   private showIntroScreen(): void {
     // Remove existing intro overlay if present
     if (this.introOverlay && this.introOverlay.parentNode) {
@@ -682,7 +798,7 @@ export class RanchGame implements Game {
 
     // Create content container
     const contentContainer = document.createElement('div');
-    contentContainer.style.maxWidth = '600px';
+    contentContainer.style.maxWidth = '700px';
     contentContainer.style.padding = '40px';
     contentContainer.style.textAlign = 'center';
 
@@ -712,18 +828,46 @@ export class RanchGame implements Game {
     chickensContainer.style.marginBottom = '40px';
     chickensContainer.style.textAlign = 'left';
 
-    // Helper function to create chicken description
+    // Helper function to create chicken description with preview image
     const createChickenDescription = (
       emoji: string,
       name: string,
       power: string,
-      count: number
+      count: number,
+      chickenType: string
     ): HTMLElement => {
       const chickenDiv = document.createElement('div');
       chickenDiv.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
       chickenDiv.style.padding = '15px 20px';
       chickenDiv.style.borderRadius = '10px';
       chickenDiv.style.border = '2px solid rgba(255, 255, 255, 0.2)';
+      chickenDiv.style.display = 'flex';
+      chickenDiv.style.alignItems = 'center';
+      chickenDiv.style.gap = '15px';
+
+      // Create preview image container
+      const previewContainer = document.createElement('div');
+      previewContainer.style.flexShrink = '0';
+      previewContainer.style.width = '100px';
+      previewContainer.style.height = '100px';
+      previewContainer.style.display = 'flex';
+      previewContainer.style.alignItems = 'center';
+      previewContainer.style.justifyContent = 'center';
+      previewContainer.style.backgroundColor = 'rgba(0, 0, 0, 0.3)';
+      previewContainer.style.borderRadius = '8px';
+      previewContainer.style.border = '2px solid rgba(255, 255, 255, 0.2)';
+
+      // Create preview canvas
+      const previewCanvas = this.createChickenPreview(chickenType);
+      previewCanvas.style.width = '100%';
+      previewCanvas.style.height = '100%';
+      previewCanvas.style.objectFit = 'contain';
+      previewContainer.appendChild(previewCanvas);
+      chickenDiv.appendChild(previewContainer);
+
+      // Create text container
+      const textContainer = document.createElement('div');
+      textContainer.style.flex = '1';
 
       const nameDiv = document.createElement('div');
       nameDiv.style.fontSize = '24px';
@@ -731,13 +875,15 @@ export class RanchGame implements Game {
       nameDiv.style.marginBottom = '8px';
       nameDiv.style.color = '#ffd700';
       nameDiv.textContent = `${emoji} ${name} (x${count})`;
-      chickenDiv.appendChild(nameDiv);
+      textContainer.appendChild(nameDiv);
 
       const powerDiv = document.createElement('div');
       powerDiv.style.fontSize = '18px';
       powerDiv.style.color = '#fff';
       powerDiv.textContent = `Poder: ${power}`;
-      chickenDiv.appendChild(powerDiv);
+      textContainer.appendChild(powerDiv);
+
+      chickenDiv.appendChild(textContainer);
 
       return chickenDiv;
     };
@@ -748,7 +894,8 @@ export class RanchGame implements Game {
         '🪖',
         'Pollitos Militares',
         'Disparan huevos que te quitan vida',
-        this.initialMilitary
+        this.initialMilitary,
+        'military'
       )
     );
 
@@ -758,7 +905,8 @@ export class RanchGame implements Game {
         '👨‍⚕️',
         'Pollitos Doctores',
         'Te dan +1 vida cuando los atrapas',
-        this.initialDoctor
+        this.initialDoctor,
+        'doctor'
       )
     );
 
@@ -768,7 +916,8 @@ export class RanchGame implements Game {
         '🐓',
         'Pollitos Free Range',
         'Aumentan tu velocidad en 10%',
-        this.initialFreeRange
+        this.initialFreeRange,
+        'freeRange'
       )
     );
 
@@ -779,7 +928,8 @@ export class RanchGame implements Game {
           '☢️',
           'Pollitos Nucleares',
           'Amplían tu rayo láser en 20%',
-          this.initialNuclear
+          this.initialNuclear,
+          'nuclear'
         )
       );
     }
@@ -791,7 +941,8 @@ export class RanchGame implements Game {
           '🧟',
           'Pollitos Zombies',
           'Te quitan una vida cuando los atrapas',
-          this.initialZombie
+          this.initialZombie,
+          'zombie'
         )
       );
     }
@@ -803,7 +954,8 @@ export class RanchGame implements Game {
           '🍗',
           'Pollitos Fritos',
           'Te hacen 10% más grande cuando los atrapas',
-          this.initialFried
+          this.initialFried,
+          'fried'
         )
       );
     }
@@ -815,7 +967,8 @@ export class RanchGame implements Game {
           '🪶',
           'Pollitos Pelones',
           'Te tiran plumas que te hacen ver feo',
-          this.initialBald
+          this.initialBald,
+          'bald'
         )
       );
     }
