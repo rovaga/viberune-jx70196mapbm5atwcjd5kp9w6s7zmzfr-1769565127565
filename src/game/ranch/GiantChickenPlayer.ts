@@ -31,7 +31,7 @@ export class GiantChickenPlayer {
   private velocity: THREE.Vector3;
   private rotation: number = 0;
   private onGround: boolean = false;
-  private lives: number = 3;
+  private lives: number = 5; // Player starts with 5 lives
   private baseScale: number = 1.0; // Base scale for growth calculations
   private currentScale: number = 1.0; // Current scale of the chicken
 

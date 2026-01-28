@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import type { Engine } from '../../engine/Engine';
 import { Chicken } from './Chicken';
+import { Egg } from './Egg';
 
 interface MilitaryChickenConfig {
   position: THREE.Vector3;
@@ -16,6 +17,8 @@ export class MilitaryChicken extends Chicken {
   private helmet: THREE.Mesh;
   private uniform: THREE.Mesh;
   private weapon: THREE.Mesh;
+  private shootTimer: number = 0;
+  private readonly shootInterval: number = 2.0; // Shoot every 2 seconds
 
   constructor(engine: Engine, config: MilitaryChickenConfig) {
     super(engine, config);
@@ -65,6 +68,40 @@ export class MilitaryChicken extends Chicken {
     this.mesh.add(this.weapon);
 
     console.log('[MilitaryChicken] Created at', config.position);
+  }
+
+  /**
+   * Try to shoot an egg at the player
+   * Returns an Egg if it's time to shoot, null otherwise
+   */
+  tryShoot(playerPosition: THREE.Vector3, deltaTime: number): Egg | null {
+    this.shootTimer += deltaTime;
+
+    if (this.shootTimer >= this.shootInterval) {
+      this.shootTimer = 0;
+
+      // Calculate direction to player
+      const direction = new THREE.Vector3()
+        .subVectors(playerPosition, this.position)
+        .normalize();
+
+      // Shoot from weapon position (slightly in front of chicken)
+      const shootPosition = this.position.clone();
+      shootPosition.y += 0.3; // Height of weapon
+      shootPosition.add(direction.clone().multiplyScalar(0.3)); // Slightly in front
+
+      // Create and return egg
+      const egg = new Egg(this.engine, {
+        position: shootPosition,
+        direction: direction,
+        speed: 0.15,
+      });
+
+      console.log('[MilitaryChicken] Shot egg at player');
+      return egg;
+    }
+
+    return null;
   }
 
   dispose(): void {

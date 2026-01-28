@@ -14,6 +14,7 @@ import { NuclearChicken } from './NuclearChicken';
 import { ZombieChicken } from './ZombieChicken';
 import { FreeRangeChicken } from './FreeRangeChicken';
 import { Chicken } from './Chicken'; // Base class for pollitos (military, doctor, nuclear, zombie, free range)
+import { Egg } from './Egg';
 
 export class RanchGame implements Game {
   private engine: Engine;
@@ -21,6 +22,7 @@ export class RanchGame implements Game {
   private livesUI: HTMLElement | null = null;
   private collectedChickensUI: HTMLElement | null = null;
   private army: Chicken[] = []; // Los pollitos (militares, doctores, nucleares, zombies)
+  private eggs: Egg[] = []; // Huevos disparados por los pollos militares
   
   // Track collections per pollito type
   private collectedMilitary: number = 0;
@@ -360,8 +362,73 @@ export class RanchGame implements Game {
       pollito.update(deltaTime);
     }
 
+    // Make military chickens shoot eggs at player
+    this.handleMilitaryChickenShooting(deltaTime);
+
+    // Update eggs
+    this.updateEggs(deltaTime);
+
+    // Check for egg collisions with player
+    this.checkEggCollisions();
+
     // Check for pollito collection
     this.checkChickenCollection();
+  }
+
+  private handleMilitaryChickenShooting(deltaTime: number): void {
+    const playerPosition = this.player.getPosition();
+
+    for (const pollito of this.army) {
+      if (pollito instanceof MilitaryChicken) {
+        const egg = pollito.tryShoot(playerPosition, deltaTime);
+        if (egg) {
+          this.eggs.push(egg);
+        }
+      }
+    }
+  }
+
+  private updateEggs(deltaTime: number): void {
+    for (let i = this.eggs.length - 1; i >= 0; i--) {
+      const egg = this.eggs[i];
+      egg.update(deltaTime);
+
+      // Remove expired eggs
+      if (egg.isExpired()) {
+        egg.dispose();
+        this.eggs.splice(i, 1);
+      }
+    }
+  }
+
+  private checkEggCollisions(): void {
+    const playerPosition = this.player.getPosition();
+    const playerRadius = this.player.getRadius();
+
+    for (let i = this.eggs.length - 1; i >= 0; i--) {
+      const egg = this.eggs[i];
+      const eggPosition = egg.getPosition();
+      const eggRadius = egg.getRadius();
+
+      // Calculate distance between player and egg
+      const dx = eggPosition.x - playerPosition.x;
+      const dy = eggPosition.y - playerPosition.y;
+      const dz = eggPosition.z - playerPosition.z;
+      const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+      // Check collision (spheres)
+      if (distance < playerRadius + eggRadius) {
+        // Hit! Take damage
+        this.player.takeDamage();
+        this.updateLivesUI();
+
+        // Remove egg
+        egg.dispose();
+        this.eggs.splice(i, 1);
+
+        console.log('[RanchGame] Player hit by egg! Lives remaining:', this.player.getLives());
+      }
+    }
   }
 
   onResize(width: number, height: number): void {
@@ -376,6 +443,12 @@ export class RanchGame implements Game {
       pollito.dispose();
     }
     this.army = [];
+
+    // Dispose eggs
+    for (const egg of this.eggs) {
+      egg.dispose();
+    }
+    this.eggs = [];
 
     if (this.livesUI) {
       document.body.removeChild(this.livesUI);
