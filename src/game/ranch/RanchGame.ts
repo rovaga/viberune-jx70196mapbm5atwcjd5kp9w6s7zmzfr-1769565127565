@@ -12,7 +12,8 @@ import { MilitaryChicken } from './MilitaryChicken';
 import { DoctorChicken } from './DoctorChicken';
 import { NuclearChicken } from './NuclearChicken';
 import { ZombieChicken } from './ZombieChicken';
-import { Chicken } from './Chicken'; // Base class for pollitos (military, doctor, nuclear, zombie)
+import { FreeRangeChicken } from './FreeRangeChicken';
+import { Chicken } from './Chicken'; // Base class for pollitos (military, doctor, nuclear, zombie, free range)
 
 export class RanchGame implements Game {
   private engine: Engine;
@@ -26,12 +27,14 @@ export class RanchGame implements Game {
   private collectedDoctor: number = 0;
   private collectedNuclear: number = 0;
   private collectedZombie: number = 0;
+  private collectedFreeRange: number = 0;
   
   // Store initial counts for progress bars
   private initialMilitary: number = 0;
   private initialDoctor: number = 0;
   private initialNuclear: number = 0;
   private initialZombie: number = 0;
+  private initialFreeRange: number = 0;
 
   constructor(engine: Engine) {
     this.engine = engine;
@@ -113,6 +116,19 @@ export class RanchGame implements Game {
       this.army.push(new ZombieChicken(this.engine, { position }));
     }
     this.initialZombie = 5;
+
+    // Spawn pollitos free range
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2 + Math.PI;
+      const radius = 17 + Math.random() * 3;
+      const position = new THREE.Vector3(
+        Math.cos(angle) * radius,
+        0,
+        Math.sin(angle) * radius
+      );
+      this.army.push(new FreeRangeChicken(this.engine, { position }));
+    }
+    this.initialFreeRange = 5;
 
     console.log(`[RanchGame] Created army of ${this.army.length} pollitos`);
   }
@@ -271,6 +287,9 @@ export class RanchGame implements Game {
       this.collectedChickensUI.appendChild(
         createProgressBar('Pollitos Zombies', this.collectedZombie, this.initialZombie, '🧟', '#5a5a3a')
       );
+      this.collectedChickensUI.appendChild(
+        createProgressBar('Pollitos Free Range', this.collectedFreeRange, this.initialFreeRange, '🐓', '#ffd700')
+      );
     }
   }
 
@@ -294,9 +313,7 @@ export class RanchGame implements Game {
         if (pollito instanceof MilitaryChicken) {
           this.collectedMilitary++;
           console.log(`[RanchGame] Collected pollito militar! Total militares: ${this.collectedMilitary}`);
-          // Military chickens take lives when caught
-          this.player.takeDamage();
-          this.updateLivesUI();
+          // Military chickens do nothing when caught
         } else if (pollito instanceof DoctorChicken) {
           this.collectedDoctor++;
           console.log(`[RanchGame] Collected pollito doctor! Total doctores: ${this.collectedDoctor}`);
@@ -311,8 +328,14 @@ export class RanchGame implements Game {
         } else if (pollito instanceof ZombieChicken) {
           this.collectedZombie++;
           console.log(`[RanchGame] Collected pollito zombie! Total zombies: ${this.collectedZombie}`);
-          // Zombie chickens slow down the player
-          this.player.modifySpeed(-0.1); // Reduce speed by 10%
+          // Zombie chickens take lives when caught
+          this.player.takeDamage();
+          this.updateLivesUI();
+        } else if (pollito instanceof FreeRangeChicken) {
+          this.collectedFreeRange++;
+          console.log(`[RanchGame] Collected pollito free range! Total free range: ${this.collectedFreeRange}`);
+          // Free range chickens make the player faster
+          this.player.modifySpeed(0.1); // Increase speed by 10%
         }
         
         // Collect the pollito
