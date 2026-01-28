@@ -52,6 +52,7 @@ export class RanchGame implements Game {
   // Win tracking
   private wins: number = 0;
   private hasWonThisRound: boolean = false;
+  private hasLostThisRound: boolean = false;
 
   // Game state
   private hasStarted: boolean = false;
@@ -275,8 +276,9 @@ export class RanchGame implements Game {
     this.player.resetSizeBonus();
     this.applyUnlockedBonuses();
 
-    // Reset win flag for new round
+    // Reset win/loss flags for new round
     this.hasWonThisRound = false;
+    this.hasLostThisRound = false;
 
     // Reset game started flag to show intro again
     this.hasStarted = false;
@@ -583,6 +585,22 @@ export class RanchGame implements Game {
     }, 3000); // Wait 3 seconds before respawning
   }
 
+  private handleGameOver(): void {
+    console.log('[RanchGame] Game over! Resetting to level 1...');
+    
+    // Show game over message
+    this.showGameOverMessage();
+
+    // Reset wins to 0 to go back to level 1
+    this.wins = 0;
+    this.saveWins();
+
+    // Respawn all chicks after showing message (will reset to level 1)
+    setTimeout(() => {
+      this.respawnAllChicks();
+    }, 3000); // Wait 3 seconds before respawning
+  }
+
   private showWinMessage(): void {
     // Create win message overlay
     const winOverlay = document.createElement('div');
@@ -624,6 +642,38 @@ export class RanchGame implements Game {
     setTimeout(() => {
       if (winOverlay.parentNode) {
         document.body.removeChild(winOverlay);
+      }
+    }, 3000);
+  }
+
+  private showGameOverMessage(): void {
+    // Create game over message overlay
+    const gameOverOverlay = document.createElement('div');
+    gameOverOverlay.style.position = 'fixed';
+    gameOverOverlay.style.top = '50%';
+    gameOverOverlay.style.left = '50%';
+    gameOverOverlay.style.transform = 'translate(-50%, -50%)';
+    gameOverOverlay.style.backgroundColor = 'rgba(0, 0, 0, 0.9)';
+    gameOverOverlay.style.padding = '40px 60px';
+    gameOverOverlay.style.borderRadius = '20px';
+    gameOverOverlay.style.color = '#fff';
+    gameOverOverlay.style.fontSize = '32px';
+    gameOverOverlay.style.fontWeight = 'bold';
+    gameOverOverlay.style.textAlign = 'center';
+    gameOverOverlay.style.zIndex = '2000';
+    gameOverOverlay.style.boxShadow = '0 0 30px rgba(255, 0, 0, 0.5)';
+    gameOverOverlay.style.border = '3px solid #ff0000';
+
+    const message = `💀 ¡Perdiste! 💀\n\nSe te acabaron las vidas.\n\nVolviendo al Nivel 1...`;
+
+    gameOverOverlay.textContent = message;
+    gameOverOverlay.style.whiteSpace = 'pre-line';
+    document.body.appendChild(gameOverOverlay);
+
+    // Remove overlay after 3 seconds
+    setTimeout(() => {
+      if (gameOverOverlay.parentNode) {
+        document.body.removeChild(gameOverOverlay);
       }
     }, 3000);
   }
@@ -1234,11 +1284,12 @@ export class RanchGame implements Game {
     // Update el pollo (el personaje jugable)
     this.player.update(deltaTime);
 
-    // Check if lives reached 0 (game over) and respawn all chicks
+    // Check if lives reached 0 (game over) and reset to level 1
     const currentLives = this.player.getLives();
-    if (this.previousLives > 0 && currentLives <= 0) {
-      // Lives just reached 0, respawn all chicks
-      this.respawnAllChicks();
+    if (this.previousLives > 0 && currentLives <= 0 && !this.hasLostThisRound) {
+      // Lives just reached 0, show game over message and reset to level 1
+      this.hasLostThisRound = true;
+      this.handleGameOver();
     }
     this.previousLives = currentLives;
 
