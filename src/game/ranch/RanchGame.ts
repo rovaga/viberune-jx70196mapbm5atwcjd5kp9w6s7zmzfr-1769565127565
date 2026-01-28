@@ -15,6 +15,7 @@ import { ZombieChicken } from './ZombieChicken';
 import { FreeRangeChicken } from './FreeRangeChicken';
 import { Chicken } from './Chicken'; // Base class for pollitos (military, doctor, nuclear, zombie, free range)
 import { Egg } from './Egg';
+import { SplatteredEgg } from './SplatteredEgg';
 
 export class RanchGame implements Game {
   private engine: Engine;
@@ -23,6 +24,7 @@ export class RanchGame implements Game {
   private collectedChickensUI: HTMLElement | null = null;
   private army: Chicken[] = []; // Los pollitos (militares, doctores, nucleares, zombies)
   private eggs: Egg[] = []; // Huevos disparados por los pollos militares
+  private splatteredEggs: SplatteredEgg[] = []; // Huevos estrellados cuando chocan con el pollo
   
   // Track collections per pollito type
   private collectedMilitary: number = 0;
@@ -165,6 +167,12 @@ export class RanchGame implements Game {
       egg.dispose();
     }
     this.eggs = [];
+
+    // Dispose all splattered eggs
+    for (const splatteredEgg of this.splatteredEggs) {
+      splatteredEgg.dispose();
+    }
+    this.splatteredEggs = [];
 
     // Reset collected counts
     this.collectedMilitary = 0;
@@ -430,6 +438,9 @@ export class RanchGame implements Game {
     // Update eggs
     this.updateEggs(deltaTime);
 
+    // Update splattered eggs
+    this.updateSplatteredEggs(deltaTime);
+
     // Check for egg collisions with player
     this.checkEggCollisions();
 
@@ -484,11 +495,34 @@ export class RanchGame implements Game {
         this.player.takeDamage();
         this.updateLivesUI();
 
+        // Create splattered egg effect at collision point
+        // Position the effect slightly offset from player center towards the collision point
+        const collisionPoint = new THREE.Vector3(
+          playerPosition.x + (dx / distance) * playerRadius * 0.5,
+          Math.max(eggPosition.y, playerPosition.y - playerRadius * 0.5),
+          playerPosition.z + (dz / distance) * playerRadius * 0.5
+        );
+        const splatteredEgg = new SplatteredEgg(this.engine, collisionPoint);
+        this.splatteredEggs.push(splatteredEgg);
+
         // Remove egg
         egg.dispose();
         this.eggs.splice(i, 1);
 
         console.log('[RanchGame] Player hit by egg! Lives remaining:', this.player.getLives());
+      }
+    }
+  }
+
+  private updateSplatteredEggs(deltaTime: number): void {
+    for (let i = this.splatteredEggs.length - 1; i >= 0; i--) {
+      const splatteredEgg = this.splatteredEggs[i];
+      splatteredEgg.update(deltaTime);
+
+      // Remove expired splattered eggs
+      if (splatteredEgg.isExpired()) {
+        splatteredEgg.dispose();
+        this.splatteredEggs.splice(i, 1);
       }
     }
   }
@@ -511,6 +545,12 @@ export class RanchGame implements Game {
       egg.dispose();
     }
     this.eggs = [];
+
+    // Dispose splattered eggs
+    for (const splatteredEgg of this.splatteredEggs) {
+      splatteredEgg.dispose();
+    }
+    this.splatteredEggs = [];
 
     if (this.livesUI) {
       document.body.removeChild(this.livesUI);
