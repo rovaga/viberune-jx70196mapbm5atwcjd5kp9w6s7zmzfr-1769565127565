@@ -518,7 +518,7 @@ export class RanchGame implements Game {
           this.collectedNuclear++;
           console.log(`[RanchGame] Collected pollito nuclear! Total nucleares: ${this.collectedNuclear}`);
           // Nuclear chickens widen the laser beam
-          this.player.modifyBeamRadius(0.2); // Increase beam radius by 20%
+          this.player.modifyBeamRadius(0.1); // Increase beam radius by 10%
         } else if (pollito instanceof ZombieChicken) {
           this.collectedZombie++;
           console.log(`[RanchGame] Collected pollito zombie! Total zombies: ${this.collectedZombie}`);
@@ -947,7 +947,7 @@ export class RanchGame implements Game {
         createChickenDescription(
           '☢️',
           'Pollitos Nucleares',
-          'Amplían tu rayo láser en 20%',
+          'Aumentan el rasho láser en 10%',
           this.initialNuclear,
           'nuclear'
         )
