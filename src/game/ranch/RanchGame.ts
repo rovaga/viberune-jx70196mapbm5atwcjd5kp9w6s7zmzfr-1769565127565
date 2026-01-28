@@ -410,15 +410,14 @@ export class RanchGame implements Game {
       const eggPosition = egg.getPosition();
       const eggRadius = egg.getRadius();
 
-      // Calculate distance between player and egg
+      // Check collision with player (GiantChickenPlayer)
       const dx = eggPosition.x - playerPosition.x;
       const dy = eggPosition.y - playerPosition.y;
       const dz = eggPosition.z - playerPosition.z;
       const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
-      // Check collision (spheres)
       if (distance < playerRadius + eggRadius) {
-        // Hit! Take damage
+        // Hit player! Take damage
         this.player.takeDamage();
         this.updateLivesUI();
 
@@ -427,6 +426,39 @@ export class RanchGame implements Game {
         this.eggs.splice(i, 1);
 
         console.log('[RanchGame] Player hit by egg! Lives remaining:', this.player.getLives());
+        continue; // Skip to next egg
+      }
+
+      // Check collision with DoctorChicken (chicken in the sky)
+      for (let j = this.army.length - 1; j >= 0; j--) {
+        const pollito = this.army[j];
+        if (pollito instanceof DoctorChicken) {
+          // Use mesh position for accurate collision detection (includes floating animation)
+          const pollitoMeshPosition = pollito.getMesh().position;
+          const pollitoRadius = pollito.getRadius();
+          
+          // Calculate distance between egg and DoctorChicken
+          const eggDx = eggPosition.x - pollitoMeshPosition.x;
+          const eggDy = eggPosition.y - pollitoMeshPosition.y;
+          const eggDz = eggPosition.z - pollitoMeshPosition.z;
+          const eggDistance = Math.sqrt(eggDx * eggDx + eggDy * eggDy + eggDz * eggDz);
+
+          // Check collision (spheres)
+          if (eggDistance < pollitoRadius + eggRadius) {
+            // Hit DoctorChicken! Remove it
+            console.log('[RanchGame] DoctorChicken hit by egg!');
+            pollito.dispose();
+            this.army.splice(j, 1);
+            
+            // Update collected count (if needed)
+            // Note: DoctorChicken hit by egg doesn't count as collected, just removed
+            
+            // Remove egg
+            egg.dispose();
+            this.eggs.splice(i, 1);
+            break; // Exit inner loop, continue with next egg
+          }
+        }
       }
     }
   }

@@ -167,4 +167,13 @@ export class Chicken {
   getMesh(): THREE.Group {
     return this.mesh;
   }
+
+  getPosition(): THREE.Vector3 {
+    return this.position.clone();
+  }
+
+  getRadius(): number {
+    // Chicken radius based on body size (scaled by 3x)
+    return 0.15 * 3; // Body radius * scale
+  }
 }
