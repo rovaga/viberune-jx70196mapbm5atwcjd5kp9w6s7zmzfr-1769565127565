@@ -14,8 +14,8 @@ import { NuclearChicken } from './NuclearChicken';
 import { ZombieChicken } from './ZombieChicken';
 import { FreeRangeChicken } from './FreeRangeChicken';
 import { FriedChicken } from './FriedChicken';
-import { BaldChicken } from './BaldChicken';
-import { Chicken } from './Chicken'; // Base class for pollitos (military, doctor, nuclear, zombie, free range, fried, bald)
+import { NutritionistChicken } from './NutritionistChicken';
+import { Chicken } from './Chicken'; // Base class for pollitos (military, doctor, nuclear, zombie, free range, fried, nutritionist)
 import { Egg } from './Egg';
 import { Feather } from './Feather';
 
@@ -26,7 +26,7 @@ export class RanchGame implements Game {
   private collectedChickensUI: HTMLElement | null = null;
   private army: Chicken[] = []; // Los pollitos (militares, doctores, nucleares, zombies, fritos, pelones)
   private eggs: Egg[] = []; // Huevos disparados por los pollos militares
-  private feathers: Feather[] = []; // Plumas disparadas por los pollos pelones
+  private feathers: Feather[] = []; // Plumas (no longer used, kept for compatibility)
   
   // Track collections per pollito type
   private collectedMilitary: number = 0;
@@ -35,7 +35,7 @@ export class RanchGame implements Game {
   private collectedZombie: number = 0;
   private collectedFreeRange: number = 0;
   private collectedFried: number = 0;
-  private collectedBald: number = 0;
+  private collectedNutritionist: number = 0;
   
   // Store initial counts for progress bars
   private initialMilitary: number = 0;
@@ -44,7 +44,7 @@ export class RanchGame implements Game {
   private initialZombie: number = 0;
   private initialFreeRange: number = 0;
   private initialFried: number = 0;
-  private initialBald: number = 0;
+  private initialNutritionist: number = 0;
 
   // Track previous lives to detect when they reach 0
   private previousLives: number = 3;
@@ -110,7 +110,7 @@ export class RanchGame implements Game {
     // Game 2 (wins >= 1): Military (8), Doctor (8), Free Range (8), Nuclear (8) = 32
     // Game 3 (wins >= 2): + Zombie (8) = 40
     // Game 4 (wins >= 3): + Fried (8) = 48
-    // Game 5 (wins >= 4): + Bald (8) = 56
+    // Game 5 (wins >= 4): + Nutritionist (8) = 56
     const isGame2 = this.wins >= 1;
     const isGame3 = this.wins >= 2;
     const isGame4 = this.wins >= 3;
@@ -120,7 +120,7 @@ export class RanchGame implements Game {
     if (isGame2) totalChickens += 8; // + Nuclear
     if (isGame3) totalChickens += 8; // + Zombie
     if (isGame4) totalChickens += 8; // + Fried
-    if (isGame5) totalChickens += 8; // + Bald
+    if (isGame5) totalChickens += 8; // + Nutritionist
 
     // Generate random positions for all chickens to mix them up
     const positions: THREE.Vector3[] = [];
@@ -153,7 +153,7 @@ export class RanchGame implements Game {
     this.initialZombie = 0;
     this.initialFreeRange = 0;
     this.initialFried = 0;
-    this.initialBald = 0;
+    this.initialNutritionist = 0;
 
     // Spawn pollitos based on game number
     // Military chickens are always available (8)
@@ -220,18 +220,15 @@ export class RanchGame implements Game {
       console.log(`[RanchGame] Fried chickens not unlocked yet (wins: ${this.wins}, need >= 3)`);
     }
 
-    // Bald chickens unlocked in Game 5 (wins >= 4)
+    // Nutritionist chickens unlocked in Game 5 (wins >= 4)
     if (isGame5) {
-      // Create callback to get feathers array
-      const getFeathers = () => this.feathers;
       for (let i = 0; i < 8; i++) {
-        this.army.push(new BaldChicken(this.engine, { 
+        this.army.push(new NutritionistChicken(this.engine, { 
           position: positions[positionIndex++], 
-          getPlayerPosition,
-          getFeathers
+          getPlayerPosition
         }));
       }
-      this.initialBald = 8;
+      this.initialNutritionist = 8;
     }
 
     const gameNumber = isGame5 ? 5 : isGame4 ? 4 : isGame3 ? 3 : isGame2 ? 2 : 1;
@@ -267,7 +264,7 @@ export class RanchGame implements Game {
     this.collectedZombie = 0;
     this.collectedFreeRange = 0;
     this.collectedFried = 0;
-    this.collectedBald = 0;
+    this.collectedNutritionist = 0;
 
     // Reset player multipliers
     this.player.resetMultipliers();
@@ -485,10 +482,10 @@ export class RanchGame implements Game {
         );
       }
       
-      // Bald chickens unlocked in Game 5 (wins >= 4)
-      if (this.initialBald > 0) {
+      // Nutritionist chickens unlocked in Game 5 (wins >= 4)
+      if (this.initialNutritionist > 0) {
         this.collectedChickensUI.appendChild(
-          createProgressBar('Pollitos Pelones', this.collectedBald, this.initialBald, '🪶', '#ffd700')
+          createProgressBar('Pollitos Nutriólogos', this.collectedNutritionist, this.initialNutritionist, '🥗', '#4caf50')
         );
       }
     }
@@ -542,10 +539,11 @@ export class RanchGame implements Game {
           console.log(`[RanchGame] Collected pollito frito! Total fritos: ${this.collectedFried}`);
           // Fried chickens make the player 10% bigger
           this.player.applySizeBonus(0.1); // Increase size by 10%
-        } else if (pollito instanceof BaldChicken) {
-          this.collectedBald++;
-          console.log(`[RanchGame] Collected pollito pelón! Total pelones: ${this.collectedBald}`);
-          // Bald chickens do nothing when caught (they just throw feathers)
+        } else if (pollito instanceof NutritionistChicken) {
+          this.collectedNutritionist++;
+          console.log(`[RanchGame] Collected pollito nutriólogo! Total nutriólogos: ${this.collectedNutritionist}`);
+          // Nutritionist chickens make the player 15% smaller
+          this.player.applySizeBonus(-0.15); // Reduce size by 15%
         }
         
         // Collect the pollito
@@ -672,10 +670,10 @@ export class RanchGame implements Game {
       };
     } else if (this.wins === 4) {
       unlockedChicken = {
-        emoji: '🪶',
-        name: 'Pollitos Pelones',
-        description: 'Te tiran plumas que te hacen ver feo',
-        type: 'bald'
+        emoji: '🥗',
+        name: 'Pollitos Nutriólogos',
+        description: 'Te hacen 15% más chico cuando los atrapas',
+        type: 'nutritionist'
       };
     }
 
@@ -861,8 +859,8 @@ export class RanchGame implements Game {
         case 'fried':
           chicken = new FriedChicken(this.engine, { position });
           break;
-        case 'bald':
-          chicken = new BaldChicken(this.engine, { position, getFeathers: () => [] });
+        case 'nutritionist':
+          chicken = new NutritionistChicken(this.engine, { position });
           break;
       }
       
@@ -1142,18 +1140,18 @@ export class RanchGame implements Game {
     const addedChickens = new Set<string>();
 
     // Show newest unlocked chicken first
-    if (isGame5 && this.initialBald > 0) {
-      // Bald chickens are newest in Game 5
+    if (isGame5 && this.initialNutritionist > 0) {
+      // Nutritionist chickens are newest in Game 5
       chickensContainer.appendChild(
         createChickenDescription(
-          '🪶',
-          'Pollitos Pelones',
-          'Te tiran plumas que te hacen ver feo',
-          this.initialBald,
-          'bald'
+          '🥗',
+          'Pollitos Nutriólogos',
+          'Te hacen 15% más chico cuando los atrapas',
+          this.initialNutritionist,
+          'nutritionist'
         )
       );
-      addedChickens.add('bald');
+      addedChickens.add('nutritionist');
     } else if (isGame4 && this.initialFried > 0) {
       // Fried chickens are newest in Game 4
       chickensContainer.appendChild(
@@ -1262,14 +1260,14 @@ export class RanchGame implements Game {
       );
     }
 
-    if (this.initialBald > 0 && !addedChickens.has('bald')) {
+    if (this.initialNutritionist > 0 && !addedChickens.has('nutritionist')) {
       chickensContainer.appendChild(
         createChickenDescription(
-          '🪶',
-          'Pollitos Pelones',
-          'Te tiran plumas que te hacen ver feo',
-          this.initialBald,
-          'bald'
+          '🥗',
+          'Pollitos Nutriólogos',
+          'Te hacen 15% más chico cuando los atrapas',
+          this.initialNutritionist,
+          'nutritionist'
         )
       );
     }
